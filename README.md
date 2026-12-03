@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HealthAssist AI
 
-## Getting Started
+AI-assisted pre-consultation and a patient-controlled, longitudinal health record. Development build: **fictional data only.**
 
-First, run the development server:
+- Architecture and decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- What is built and what is next: [docs/PROGRESS.md](docs/PROGRESS.md)
+
+## Requirements
+
+- Node.js 22.12+ (see `.nvmrc`), pnpm 10
+- Docker Desktop (for the local Supabase stack)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm db:start           # local Supabase in Docker
+pnpm db:reset           # apply migrations + fictional seed
+cp .env.example .env.local
+pnpm db:status          # copy API URL and Publishable key into .env.local
+pnpm dev                # http://localhost:3100
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Local email (confirmation and reset links) is captured by Mailpit at http://127.0.0.1:54324.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Fictional seed accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All use the local-only password `HealthAssist-Dev1`.
 
-## Learn More
+| Role                           | Email                              |
+| ------------------------------ | ---------------------------------- |
+| Platform admin                 | platform.admin@example.test        |
+| Hospital admin                 | hospital.admin@inzira.example.test |
+| Doctor (verified)              | dr.keza@inzira.example.test        |
+| Doctor (verification pending)  | dr.mugisha@inzira.example.test     |
+| Patient (shares with hospital) | patient.alice@example.test         |
+| Patient (in care, not sharing) | patient.samuel@example.test        |
+| Patient (no care relationship) | patient.diane@example.test         |
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm check              # lint + typecheck + unit + database tests
+pnpm build && pnpm test:e2e
+```

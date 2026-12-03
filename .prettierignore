@@ -1,0 +1,7 @@
+.next
+node_modules
+pnpm-lock.yaml
+supabase/.temp
+supabase/.branches
+supabase/**/*.sql
+supabase/config.jsonc

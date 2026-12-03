@@ -1,0 +1,1228 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  public: {
+    Tables: {
+      audit_logs: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          entity: string;
+          entity_id: string | null;
+          hospital_id: string | null;
+          id: number;
+          metadata: NonNullable<Json>;
+          patient_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          entity: string;
+          entity_id?: string | null;
+          hospital_id?: string | null;
+          id?: never;
+          metadata?: NonNullable<Json>;
+          patient_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          entity?: string;
+          entity_id?: string | null;
+          hospital_id?: string | null;
+          id?: never;
+          metadata?: NonNullable<Json>;
+          patient_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_logs_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_logs_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      care_assignments: {
+        Row: {
+          assigned_by: string | null;
+          created_at: string;
+          doctor_id: string;
+          ends_at: string | null;
+          hospital_id: string;
+          id: string;
+          patient_id: string;
+          starts_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_by?: string | null;
+          created_at?: string;
+          doctor_id: string;
+          ends_at?: string | null;
+          hospital_id: string;
+          id?: string;
+          patient_id: string;
+          starts_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          assigned_by?: string | null;
+          created_at?: string;
+          doctor_id?: string;
+          ends_at?: string | null;
+          hospital_id?: string;
+          id?: string;
+          patient_id?: string;
+          starts_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_assignments_assigned_by_fkey";
+            columns: ["assigned_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assignments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "clinician_directory";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "care_assignments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctor_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "care_assignments_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assignments_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      consent_policies: {
+        Row: {
+          body: string;
+          created_at: string;
+          effective_from: string;
+          id: string;
+          jurisdiction_code: string;
+          kind: Database["public"]["Enums"]["policy_kind"];
+          locale: string;
+          summary: string;
+          title: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          effective_from?: string;
+          id?: string;
+          jurisdiction_code: string;
+          kind: Database["public"]["Enums"]["policy_kind"];
+          locale: string;
+          summary: string;
+          title: string;
+          version: number;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          effective_from?: string;
+          id?: string;
+          jurisdiction_code?: string;
+          kind?: Database["public"]["Enums"]["policy_kind"];
+          locale?: string;
+          summary?: string;
+          title?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consent_policies_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      departments: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          hospital_id: string;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          hospital_id: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          hospital_id?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "departments_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctor_profiles: {
+        Row: {
+          created_at: string;
+          license_number: string;
+          license_verified_at: string | null;
+          license_verified_by: string | null;
+          licensing_body: string;
+          specialty: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          license_number: string;
+          license_verified_at?: string | null;
+          license_verified_by?: string | null;
+          licensing_body: string;
+          specialty?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          license_number?: string;
+          license_verified_at?: string | null;
+          license_verified_by?: string | null;
+          licensing_body?: string;
+          specialty?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_profiles_license_verified_by_fkey";
+            columns: ["license_verified_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      emergency_access_reviews: {
+        Row: {
+          id: string;
+          notes: string | null;
+          outcome: Database["public"]["Enums"]["emergency_review_outcome"];
+          reviewed_at: string;
+          reviewer_id: string;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          notes?: string | null;
+          outcome: Database["public"]["Enums"]["emergency_review_outcome"];
+          reviewed_at?: string;
+          reviewer_id: string;
+          session_id: string;
+        };
+        Update: {
+          id?: string;
+          notes?: string | null;
+          outcome?: Database["public"]["Enums"]["emergency_review_outcome"];
+          reviewed_at?: string;
+          reviewer_id?: string;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "emergency_access_reviews_reviewer_id_fkey";
+            columns: ["reviewer_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "emergency_access_reviews_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: true;
+            referencedRelation: "record_access_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      emergency_resources: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          hospital_id: string | null;
+          id: string;
+          instructions: NonNullable<Json>;
+          jurisdiction_code: string;
+          label: string;
+          phone: string | null;
+          source: string | null;
+          updated_at: string;
+          verified_at: string | null;
+          verified_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          hospital_id?: string | null;
+          id?: string;
+          instructions?: NonNullable<Json>;
+          jurisdiction_code: string;
+          label: string;
+          phone?: string | null;
+          source?: string | null;
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          hospital_id?: string | null;
+          id?: string;
+          instructions?: NonNullable<Json>;
+          jurisdiction_code?: string;
+          label?: string;
+          phone?: string | null;
+          source?: string | null;
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "emergency_resources_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "emergency_resources_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "emergency_resources_verified_by_fkey";
+            columns: ["verified_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hospital_memberships: {
+        Row: {
+          created_at: string;
+          department_id: string | null;
+          hospital_id: string;
+          id: string;
+          invited_by: string | null;
+          role: Database["public"]["Enums"]["membership_role"];
+          status: Database["public"]["Enums"]["membership_status"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          department_id?: string | null;
+          hospital_id: string;
+          id?: string;
+          invited_by?: string | null;
+          role: Database["public"]["Enums"]["membership_role"];
+          status?: Database["public"]["Enums"]["membership_status"];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          department_id?: string | null;
+          hospital_id?: string;
+          id?: string;
+          invited_by?: string | null;
+          role?: Database["public"]["Enums"]["membership_role"];
+          status?: Database["public"]["Enums"]["membership_status"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hospital_memberships_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hospital_memberships_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hospital_memberships_invited_by_fkey";
+            columns: ["invited_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hospital_memberships_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hospitals: {
+        Row: {
+          access_session_minutes: number;
+          created_at: string;
+          emergency_session_minutes: number;
+          id: string;
+          jurisdiction_code: string;
+          name: string;
+          slug: string;
+          status: Database["public"]["Enums"]["hospital_status"];
+          updated_at: string;
+          verified_at: string | null;
+          verified_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          access_session_minutes?: number;
+          created_at?: string;
+          emergency_session_minutes?: number;
+          id?: string;
+          jurisdiction_code: string;
+          name: string;
+          slug: string;
+          status?: Database["public"]["Enums"]["hospital_status"];
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Update: {
+          access_session_minutes?: number;
+          created_at?: string;
+          emergency_session_minutes?: number;
+          id?: string;
+          jurisdiction_code?: string;
+          name?: string;
+          slug?: string;
+          status?: Database["public"]["Enums"]["hospital_status"];
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hospitals_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "hospitals_verified_by_fkey";
+            columns: ["verified_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      jurisdictions: {
+        Row: {
+          active: boolean;
+          code: string;
+          created_at: string;
+          data_protection_authority: string | null;
+          default_locale: string;
+          licensing_body: string | null;
+          name: string;
+          supported_locales: string[];
+          timezone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          code: string;
+          created_at?: string;
+          data_protection_authority?: string | null;
+          default_locale: string;
+          licensing_body?: string | null;
+          name: string;
+          supported_locales: string[];
+          timezone: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          created_at?: string;
+          data_protection_authority?: string | null;
+          default_locale?: string;
+          licensing_body?: string | null;
+          name?: string;
+          supported_locales?: string[];
+          timezone?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          created_at: string;
+          id: string;
+          payload: NonNullable<Json>;
+          read_at: string | null;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          payload?: NonNullable<Json>;
+          read_at?: string | null;
+          type: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          payload?: NonNullable<Json>;
+          read_at?: string | null;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      patient_profiles: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          date_of_birth: string | null;
+          emergency_contact_name: string | null;
+          emergency_contact_phone: string | null;
+          emergency_contact_relationship: string | null;
+          full_name: string;
+          id: string;
+          jurisdiction_code: string;
+          national_id_hash: string | null;
+          sex_at_birth: Database["public"]["Enums"]["sex_at_birth"] | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          date_of_birth?: string | null;
+          emergency_contact_name?: string | null;
+          emergency_contact_phone?: string | null;
+          emergency_contact_relationship?: string | null;
+          full_name: string;
+          id?: string;
+          jurisdiction_code?: string;
+          national_id_hash?: string | null;
+          sex_at_birth?: Database["public"]["Enums"]["sex_at_birth"] | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          date_of_birth?: string | null;
+          emergency_contact_name?: string | null;
+          emergency_contact_phone?: string | null;
+          emergency_contact_relationship?: string | null;
+          full_name?: string;
+          id?: string;
+          jurisdiction_code?: string;
+          national_id_hash?: string | null;
+          sex_at_birth?: Database["public"]["Enums"]["sex_at_birth"] | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "patient_profiles_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "patient_profiles_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "patient_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      policy_acceptances: {
+        Row: {
+          action: Database["public"]["Enums"]["policy_action"];
+          created_at: string;
+          id: string;
+          policy_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: Database["public"]["Enums"]["policy_action"];
+          created_at?: string;
+          id?: string;
+          policy_id: string;
+          user_id: string;
+        };
+        Update: {
+          action?: Database["public"]["Enums"]["policy_action"];
+          created_at?: string;
+          id?: string;
+          policy_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "policy_acceptances_policy_id_fkey";
+            columns: ["policy_id"];
+            isOneToOne: false;
+            referencedRelation: "consent_policies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "policy_acceptances_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          full_name: string;
+          id: string;
+          is_platform_admin: boolean;
+          jurisdiction_code: string;
+          phone: string | null;
+          preferred_locale: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name?: string;
+          id: string;
+          is_platform_admin?: boolean;
+          jurisdiction_code?: string;
+          phone?: string | null;
+          preferred_locale?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          is_platform_admin?: boolean;
+          jurisdiction_code?: string;
+          phone?: string | null;
+          preferred_locale?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      record_access_sessions: {
+        Row: {
+          accessor_id: string;
+          basis: Database["public"]["Enums"]["access_basis"];
+          closed_at: string | null;
+          closed_reason: string | null;
+          consent_id: string | null;
+          expires_at: string;
+          hospital_id: string;
+          id: string;
+          justification: string | null;
+          opened_at: string;
+          patient_id: string;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          accessor_id: string;
+          basis: Database["public"]["Enums"]["access_basis"];
+          closed_at?: string | null;
+          closed_reason?: string | null;
+          consent_id?: string | null;
+          expires_at: string;
+          hospital_id: string;
+          id?: string;
+          justification?: string | null;
+          opened_at?: string;
+          patient_id: string;
+          reason?: string | null;
+        };
+        Update: {
+          accessor_id?: string;
+          basis?: Database["public"]["Enums"]["access_basis"];
+          closed_at?: string | null;
+          closed_reason?: string | null;
+          consent_id?: string | null;
+          expires_at?: string;
+          hospital_id?: string;
+          id?: string;
+          justification?: string | null;
+          opened_at?: string;
+          patient_id?: string;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "record_access_sessions_accessor_id_fkey";
+            columns: ["accessor_id"];
+            isOneToOne: false;
+            referencedRelation: "clinician_directory";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "record_access_sessions_accessor_id_fkey";
+            columns: ["accessor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctor_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "record_access_sessions_consent_id_fkey";
+            columns: ["consent_id"];
+            isOneToOne: false;
+            referencedRelation: "sharing_consents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "record_access_sessions_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "record_access_sessions_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sharing_consent_items: {
+        Row: {
+          consent_id: string;
+          created_at: string;
+          id: string;
+          resource_id: string | null;
+          resource_type: Database["public"]["Enums"]["record_resource_type"];
+        };
+        ComputedFields: never;
+        Insert: {
+          consent_id: string;
+          created_at?: string;
+          id?: string;
+          resource_id?: string | null;
+          resource_type: Database["public"]["Enums"]["record_resource_type"];
+        };
+        Update: {
+          consent_id?: string;
+          created_at?: string;
+          id?: string;
+          resource_id?: string | null;
+          resource_type?: Database["public"]["Enums"]["record_resource_type"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sharing_consent_items_consent_id_fkey";
+            columns: ["consent_id"];
+            isOneToOne: false;
+            referencedRelation: "sharing_consents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sharing_consents: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          created_via: Database["public"]["Enums"]["consent_created_via"];
+          expires_at: string | null;
+          granted_at: string;
+          grantee_hospital_id: string | null;
+          grantee_professional_id: string | null;
+          id: string;
+          patient_id: string;
+          policy_id: string;
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          revoked_at: string | null;
+          revoked_reason: string | null;
+          scope: Database["public"]["Enums"]["consent_scope"];
+          status: Database["public"]["Enums"]["consent_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          created_via: Database["public"]["Enums"]["consent_created_via"];
+          expires_at?: string | null;
+          granted_at?: string;
+          grantee_hospital_id?: string | null;
+          grantee_professional_id?: string | null;
+          id?: string;
+          patient_id: string;
+          policy_id: string;
+          purpose?: Database["public"]["Enums"]["consent_purpose"];
+          revoked_at?: string | null;
+          revoked_reason?: string | null;
+          scope: Database["public"]["Enums"]["consent_scope"];
+          status?: Database["public"]["Enums"]["consent_status"];
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          created_via?: Database["public"]["Enums"]["consent_created_via"];
+          expires_at?: string | null;
+          granted_at?: string;
+          grantee_hospital_id?: string | null;
+          grantee_professional_id?: string | null;
+          id?: string;
+          patient_id?: string;
+          policy_id?: string;
+          purpose?: Database["public"]["Enums"]["consent_purpose"];
+          revoked_at?: string | null;
+          revoked_reason?: string | null;
+          scope?: Database["public"]["Enums"]["consent_scope"];
+          status?: Database["public"]["Enums"]["consent_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sharing_consents_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sharing_consents_grantee_hospital_id_fkey";
+            columns: ["grantee_hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sharing_consents_grantee_professional_id_fkey";
+            columns: ["grantee_professional_id"];
+            isOneToOne: false;
+            referencedRelation: "clinician_directory";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "sharing_consents_grantee_professional_id_fkey";
+            columns: ["grantee_professional_id"];
+            isOneToOne: false;
+            referencedRelation: "doctor_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "sharing_consents_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sharing_consents_policy_id_fkey";
+            columns: ["policy_id"];
+            isOneToOne: false;
+            referencedRelation: "consent_policies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      clinician_directory: {
+        Row: {
+          department_name: string | null;
+          full_name: string;
+          hospital_id: string;
+          hospital_name: string;
+          specialty: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "doctor_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hospital_memberships_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Functions: {
+      can_view_patient_record: {
+        Args: {
+          p_patient_id: string;
+          p_record_hospital_id: string;
+          p_resource_id: string;
+          p_resource_type: Database["public"]["Enums"]["record_resource_type"];
+        };
+        Returns: boolean;
+      };
+      close_patient_chart: { Args: { p_session_id: string }; Returns: undefined };
+      get_my_access_history: {
+        Args: { p_limit?: number };
+        Returns: {
+          accessor_name: string;
+          basis: Database["public"]["Enums"]["access_basis"];
+          closed_at: string;
+          expires_at: string;
+          hospital_name: string;
+          id: string;
+          justification: string;
+          opened_at: string;
+          reason: string;
+        }[];
+      };
+      get_my_roles: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_sharing_consents: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_via: Database["public"]["Enums"]["consent_created_via"];
+          expires_at: string;
+          granted_at: string;
+          grantee_hospital: string;
+          grantee_kind: string;
+          grantee_name: string;
+          id: string;
+          is_expired: boolean;
+          item_count: number;
+          revoked_at: string;
+          scope: Database["public"]["Enums"]["consent_scope"];
+          status: Database["public"]["Enums"]["consent_status"];
+        }[];
+      };
+      grant_sharing_consent: {
+        Args: {
+          p_created_via?: Database["public"]["Enums"]["consent_created_via"];
+          p_expires_at?: string;
+          p_grantee_hospital_id?: string;
+          p_grantee_professional_id?: string;
+          p_items?: Json;
+          p_policy_id: string;
+          p_scope: Database["public"]["Enums"]["consent_scope"];
+        };
+        Returns: string;
+      };
+      open_patient_chart: {
+        Args: {
+          p_emergency?: boolean;
+          p_hospital_id: string;
+          p_justification?: string;
+          p_patient_id: string;
+          p_reason?: string;
+        };
+        Returns: string;
+      };
+      revoke_sharing_consent: {
+        Args: { p_consent_id: string; p_reason?: string };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      access_basis: "consent" | "own_hospital" | "emergency";
+      consent_created_via: "patient_portal" | "report_share" | "staff_recorded";
+      consent_purpose: "treatment";
+      consent_scope: "full_history" | "selected";
+      consent_status: "active" | "revoked";
+      emergency_review_outcome: "justified" | "unjustified" | "needs_follow_up";
+      hospital_status: "pending" | "active" | "suspended";
+      membership_role: "admin" | "doctor";
+      membership_status: "invited" | "active" | "suspended";
+      policy_action: "accepted" | "withdrawn";
+      policy_kind: "terms" | "privacy" | "ai_processing" | "record_sharing";
+      record_resource_type:
+        | "pre_consultation_report"
+        | "encounter"
+        | "diagnosis"
+        | "prescription"
+        | "investigation"
+        | "document"
+        | "allergy"
+        | "treatment_outcome";
+      sex_at_birth: "female" | "male" | "intersex" | "prefer_not_to_say";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      access_basis: ["consent", "own_hospital", "emergency"],
+      consent_created_via: ["patient_portal", "report_share", "staff_recorded"],
+      consent_purpose: ["treatment"],
+      consent_scope: ["full_history", "selected"],
+      consent_status: ["active", "revoked"],
+      emergency_review_outcome: ["justified", "unjustified", "needs_follow_up"],
+      hospital_status: ["pending", "active", "suspended"],
+      membership_role: ["admin", "doctor"],
+      membership_status: ["invited", "active", "suspended"],
+      policy_action: ["accepted", "withdrawn"],
+      policy_kind: ["terms", "privacy", "ai_processing", "record_sharing"],
+      record_resource_type: [
+        "pre_consultation_report",
+        "encounter",
+        "diagnosis",
+        "prescription",
+        "investigation",
+        "document",
+        "allergy",
+        "treatment_outcome",
+      ],
+      sex_at_birth: ["female", "male", "intersex", "prefer_not_to_say"],
+    },
+  },
+} as const;

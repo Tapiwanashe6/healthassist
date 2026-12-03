@@ -1,26 +1,97 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+/*
+ * HealthAssist AI design tokens (ARCHITECTURE §11).
+ * Navy for primary actions, soft blue for secondary, neutral surfaces.
+ * Green is reserved for positive health states; amber/red for warnings/urgent.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.75rem;
+
+  --background: #f7f8fa;
+  --foreground: #0f1c2e;
+  --card: #ffffff;
+  --card-foreground: #0f1c2e;
+  --popover: #ffffff;
+  --popover-foreground: #0f1c2e;
+
+  --primary: #0f2a4a;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f0fa;
+  --secondary-foreground: #0f2a4a;
+  --muted: #f1f3f6;
+  --muted-foreground: #556275;
+  --accent: #e8f0fa;
+  --accent-foreground: #0f2a4a;
+
+  --brand-blue: #3b82c4;
+  --success: #1f8a5b;
+  --success-soft: #e6f4ed;
+  --warning: #9a6200;
+  --warning-soft: #fdf3e1;
+  --destructive: #b42318;
+  --destructive-soft: #fdecea;
+
+  --border: #e2e6ec;
+  --input: #cfd6df;
+  --ring: #3b82c4;
 }
 
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand-blue: var(--brand-blue);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    @apply bg-background text-foreground antialiased;
+    font-size: 100%;
+  }
+  body {
+    @apply min-h-dvh font-sans text-base leading-relaxed;
+  }
+  :focus-visible {
+    @apply outline-ring outline-2 outline-offset-2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
