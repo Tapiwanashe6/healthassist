@@ -7,8 +7,18 @@ AI-assisted pre-consultation and a patient-controlled, longitudinal health recor
 
 ## Requirements
 
-- Node.js 22.12+ (see `.nvmrc`), pnpm 10
+- **Node.js 24** (pinned in `.nvmrc`; `package.json` `engines` requires 24.x), pnpm 10
 - Docker Desktop (for the local Supabase stack)
+
+Install Node 24 with a version manager, then let it read `.nvmrc`:
+
+```bash
+# nvm (https://github.com/nvm-sh/nvm)
+nvm install && nvm use          # reads .nvmrc → 24
+# or fnm: fnm install && fnm use; or Volta: volta install node@24
+corepack enable                 # provides the pnpm version pinned in package.json
+node --version                  # v24.x
+```
 
 ## Getting started
 
@@ -29,15 +39,16 @@ Local email (confirmation, reset and invitation links) is captured by Mailpit at
 
 All use the local-only password `HealthAssist-Dev1`.
 
-| Role                           | Email                              |
-| ------------------------------ | ---------------------------------- |
-| Platform admin                 | platform.admin@example.test        |
-| Hospital admin                 | hospital.admin@inzira.example.test |
-| Doctor (verified)              | dr.keza@inzira.example.test        |
-| Doctor (verification pending)  | dr.mugisha@inzira.example.test     |
-| Patient (shares with hospital) | patient.alice@example.test         |
-| Patient (in care, not sharing) | patient.samuel@example.test        |
-| Patient (no care relationship) | patient.diane@example.test         |
+| Role                              | Email                              |
+| --------------------------------- | ---------------------------------- |
+| Platform admin                    | platform.admin@example.test        |
+| Hospital admin                    | hospital.admin@inzira.example.test |
+| Licence verification officer (RW) | licence.officer@example.test       |
+| Doctor (verified)                 | dr.keza@inzira.example.test        |
+| Doctor (verification pending)     | dr.mugisha@inzira.example.test     |
+| Patient (shares with hospital)    | patient.alice@example.test         |
+| Patient (in care, not sharing)    | patient.samuel@example.test        |
+| Patient (no care relationship)    | patient.diane@example.test         |
 
 Seeded record numbers: Alice `HA-AXR7K2M9`, Samuel `HA-SMH4P8Q3`, Diane `HA-DGN5T6W2`. Jean Bosco Nkurunziza (`HA-JBN9K3R7`, born 1962-11-20) is registered at the hospital but has **no account**; issue him a link code from the admin patient page to try record claiming. A second hospital, "Umucyo Demo Clinic", is pending verification by the platform admin.
 
@@ -50,4 +61,9 @@ pnpm build && pnpm test:e2e
 
 `pnpm check` runs Prettier, ESLint, TypeScript, Vitest and pgTAP. Run it on a freshly reset database (`pnpm db:reset`): the e2e suite adds accounts and patients, which changes the counts some database tests expect.
 
-Requires Node 22.12 or later (`.nvmrc` pins 24).
+### Test credentials stay in the test environment
+
+- The seed accounts, their password and the keys printed by `pnpm db:status` belong to the **local, throwaway** Supabase stack. They are well-known development values and grant nothing anywhere else.
+- `supabase/seed.sql` is only loaded by `pnpm db:reset` on the local stack (and on CI's throwaway stack); `supabase db push` never runs it. Never load it into a hosted project.
+- CI uses no repository secrets. It fails the build if anything resembling a real key (`sb_secret_…`, an OpenAI key, or a filled-in `SUPABASE_SECRET_KEY=` / `OPENAI_API_KEY=`) is committed.
+- Production keys live only in the hosting provider's environment settings, never in the repository.

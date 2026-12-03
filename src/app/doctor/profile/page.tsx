@@ -16,13 +16,14 @@ export default async function DoctorProfilePage() {
   const viewer = await requireWorkspace("doctor");
   const supabase = await createClient();
   const t = await getTranslations("doctor");
-  const [{ data: profile }, { data: licences }] = await Promise.all([
+  const [{ data: profile }, { data: licences }, { data: authorities }] = await Promise.all([
     supabase.from("doctor_profiles").select("specialty").eq("user_id", viewer.userId).maybeSingle(),
     supabase
       .from("doctor_licence_overview")
       .select("*")
       .eq("doctor_id", viewer.userId)
       .order("submitted_at", { ascending: false }),
+    supabase.from("licensing_authorities").select("id, name").eq("active", true).order("name"),
   ]);
 
   return (
@@ -48,7 +49,7 @@ export default async function DoctorProfilePage() {
           <SectionCard title={t("submitTitle")} icon={FileUp}>
             <p className="text-muted-foreground mb-4 text-sm">{t("submitBody")}</p>
             {profile ? (
-              <LicenceSubmitForm doctorId={viewer.userId} />
+              <LicenceSubmitForm doctorId={viewer.userId} authorities={authorities ?? []} />
             ) : (
               <p className="text-sm">{t("saveProfileFirst")}</p>
             )}

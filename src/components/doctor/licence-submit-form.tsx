@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FormMessage, TextField } from "@/components/forms/form-controls";
+import { FormMessage, SelectField, TextField } from "@/components/forms/form-controls";
 import { createClient } from "@/lib/supabase/client";
-import { attachLicenceDocument, submitLicence } from "@/server/actions/doctor";
+import { attachLicenceDocument, submitLicence } from "@/server/actions/licences";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ["application/pdf", "image/jpeg", "image/png"];
@@ -15,9 +15,16 @@ const TYPES = ["application/pdf", "image/jpeg", "image/png"];
 /**
  * Creates the licence record (status: pending), then uploads the document
  * straight to private storage under {doctor}/{licence}/ and records its path.
- * Uploading never verifies anything: an administrator still has to review it.
+ * Used by the doctor and by admins of the doctor's hospitals.
+ * Uploading never verifies anything: a licence verification officer must (D23).
  */
-export function LicenceSubmitForm({ doctorId }: { doctorId: string }) {
+export function LicenceSubmitForm({
+  doctorId,
+  authorities,
+}: {
+  doctorId: string;
+  authorities: { id: string; name: string }[];
+}) {
   const t = useTranslations();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -40,8 +47,9 @@ export function LicenceSubmitForm({ doctorId }: { doctorId: string }) {
 
     startTransition(async () => {
       const result = await submitLicence({
+        doctorId,
+        authorityId: String(data.get("authorityId") ?? ""),
         licenceNumber: String(data.get("licenceNumber") ?? ""),
-        licensingBody: String(data.get("licensingBody") ?? ""),
         issuedOn: String(data.get("issuedOn") ?? ""),
         expiresOn: String(data.get("expiresOn") ?? ""),
       });
@@ -56,7 +64,8 @@ export function LicenceSubmitForm({ doctorId }: { doctorId: string }) {
         const { error: uploadError } = await createClient()
           .storage.from("licence-documents")
           .upload(path, upload, { contentType: upload.type, upsert: false });
-        const attached = !uploadError && (await attachLicenceDocument(result.licenceId, path)).ok;
+        const attached =
+          !uploadError && (await attachLicenceDocument(doctorId, result.licenceId, path)).ok;
         if (!attached) {
           // The licence exists (pending) without a document; tell the doctor.
           setError("errors.upload_failed");
@@ -79,7 +88,13 @@ export function LicenceSubmitForm({ doctorId }: { doctorId: string }) {
         </p>
       )}
       <TextField name="licenceNumber" label={t("licence.number")} required autoComplete="off" />
-      <TextField name="licensingBody" label={t("licence.body")} required autoComplete="off" />
+      <SelectField
+        name="authorityId"
+        label={t("licence.authority")}
+        required
+        placeholder={t("licence.authorityPlaceholder")}
+        options={authorities.map((a) => ({ value: a.id, label: a.name }))}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField name="issuedOn" type="date" label={t("licence.issuedOn")} />
         <TextField name="expiresOn" type="date" label={t("licence.expiresOn")} required />

@@ -6,10 +6,12 @@ import {
   BadgeCheck,
   Building2,
   ClipboardList,
+  FileSearch,
   Layers,
   LayoutDashboard,
   ShieldCheck,
   Stethoscope,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,6 +26,8 @@ const icons = {
   doctors: Stethoscope,
   departments: Layers,
   profile: BadgeCheck,
+  verification: FileSearch,
+  verifiers: UserCheck,
 } as const;
 
 export type NavIcon = keyof typeof icons;

@@ -48,6 +48,17 @@ const KNOWN = new Set([
   "no_care_relationship",
   "no_access_basis",
   "session_not_found",
+  "not_licence_verifier",
+  "verification_evidence_required",
+  "authority_not_found",
+  "not_allowed_to_submit_licence",
+  "user_not_found",
+  "already_verifier",
+  "cannot_grant_self",
+  "jurisdiction_not_found",
+  "revocation_reason_required",
+  "verifier_not_found",
+  "invalid_licence",
 ]);
 
 export function errorKey(error: { message?: string; code?: string } | null | undefined): string {

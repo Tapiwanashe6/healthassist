@@ -29,7 +29,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
     );
   }
   if (isPlatformAdmin)
-    nav.push({ href: "/admin/hospitals", label: t("hospitals"), icon: "hospitals" });
+    nav.push(
+      { href: "/admin/hospitals", label: t("hospitals"), icon: "hospitals" },
+      { href: "/admin/verifiers", label: t("verifiers"), icon: "verifiers" },
+    );
 
   return (
     <WorkspaceShell workspace="admin" viewer={viewer} nav={nav}>

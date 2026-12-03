@@ -1,7 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-const PROTECTED_PREFIXES = ["/patient", "/doctor", "/admin", "/onboarding", "/dashboard"];
+const PROTECTED_PREFIXES = [
+  "/patient",
+  "/doctor",
+  "/admin",
+  "/verification",
+  "/onboarding",
+  "/dashboard",
+];
 const AUTH_PAGES = ["/login", "/register"];
 
 /**

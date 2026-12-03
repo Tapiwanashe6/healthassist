@@ -5,6 +5,7 @@ export const PASSWORD = "HealthAssist-Dev1";
 export const users = {
   platformAdmin: "platform.admin@example.test",
   hospitalAdmin: "hospital.admin@inzira.example.test",
+  licenceOfficer: "licence.officer@example.test",
   doctor: "dr.keza@inzira.example.test",
   unverifiedDoctor: "dr.mugisha@inzira.example.test",
   patient: "patient.alice@example.test",

@@ -53,6 +53,7 @@ create temporary table seed_users (id uuid, email text, full_name text);
 insert into seed_users values
   ('00000000-0000-4000-a000-000000000001', 'platform.admin@example.test', 'Grace Platform-Admin'),
   ('00000000-0000-4000-a000-000000000002', 'hospital.admin@inzira.example.test', 'Eric Hospital-Admin'),
+  ('00000000-0000-4000-a000-000000000003', 'licence.officer@example.test', 'Claudine Licence-Officer'),
   ('00000000-0000-4000-a000-000000000011', 'dr.keza@inzira.example.test', 'Dr. Amina Keza'),
   ('00000000-0000-4000-a000-000000000012', 'dr.mugisha@inzira.example.test', 'Dr. Jean-Paul Mugisha'),
   ('00000000-0000-4000-a000-000000000021', 'patient.alice@example.test', 'Alice Uwimana'),
@@ -114,15 +115,26 @@ insert into public.doctor_profiles (user_id, specialty) values
   ('00000000-0000-4000-a000-000000000011', 'Internal Medicine'),
   ('00000000-0000-4000-a000-000000000012', 'General Practice');
 
-insert into public.doctor_licences (id, doctor_id, licence_number, licensing_body, jurisdiction_code, issued_on, expires_on) values
-  ('00000000-0000-4000-e000-000000000011', '00000000-0000-4000-a000-000000000011', 'DEMO-RMDC-0001',
-   'Rwanda Medical and Dental Council', 'RW', current_date - 200, current_date + 165),
-  ('00000000-0000-4000-e000-000000000012', '00000000-0000-4000-a000-000000000012', 'DEMO-RMDC-0002',
-   'Rwanda Medical and Dental Council', 'RW', current_date - 30, current_date + 335);
+-- Licensing authority (reference data; confirm names and registers with counsel,
+-- ARCHITECTURE §3) and a platform licence verification officer for RW (D23).
+insert into public.licensing_authorities (id, jurisdiction_code, name, abbreviation, profession) values
+  ('00000000-0000-4000-f000-000000000001', 'RW', 'Rwanda Medical and Dental Council', 'RMDC', 'medicine');
 
-insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decision, method) values
-  ('00000000-0000-4000-e000-000000000011', '00000000-0000-4000-a000-000000000002',
-   '00000000-0000-4000-b000-000000000001', 'verified', 'registry_lookup');
+insert into public.licence_verifiers (user_id, jurisdiction_code, granted_by) values
+  ('00000000-0000-4000-a000-000000000003', 'RW', '00000000-0000-4000-a000-000000000001');
+
+insert into public.doctor_licences (id, doctor_id, licence_number, licensing_body, authority_id, jurisdiction_code,
+                                    issued_on, expires_on, submitted_by) values
+  ('00000000-0000-4000-e000-000000000011', '00000000-0000-4000-a000-000000000011', 'DEMO-RMDC-0001',
+   'Rwanda Medical and Dental Council', '00000000-0000-4000-f000-000000000001', 'RW',
+   current_date - 200, current_date + 165, '00000000-0000-4000-a000-000000000011'),
+  ('00000000-0000-4000-e000-000000000012', '00000000-0000-4000-a000-000000000012', 'DEMO-RMDC-0002',
+   'Rwanda Medical and Dental Council', '00000000-0000-4000-f000-000000000001', 'RW',
+   current_date - 30, current_date + 335, '00000000-0000-4000-a000-000000000002');
+
+insert into public.licence_reviews (licence_id, reviewer_id, decision, method, evidence_reference) values
+  ('00000000-0000-4000-e000-000000000011', '00000000-0000-4000-a000-000000000003',
+   'verified', 'registry_lookup', 'Fictional register entry DEMO-RMDC-0001');
 
 -- A second, pending hospital for the platform-admin verification flow.
 insert into public.hospitals (id, name, slug, jurisdiction_code, status)

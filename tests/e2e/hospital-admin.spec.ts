@@ -21,7 +21,7 @@ async function acceptPolicies(page: Page) {
   await page.getByRole("button", { name: "Accept and continue" }).click();
 }
 
-test("doctor: invited → sets password → accepts → submits licence → admin verifies", async ({
+test("doctor: invited → sets password → accepts → submits licence → officer verifies", async ({
   page,
 }) => {
   const email = `e2e.doctor.${Date.now()}@example.test`;
@@ -38,7 +38,8 @@ test("doctor: invited → sets password → accepts → submits licence → admi
   await signOut(page);
 
   // 2. The doctor opens the email, chooses a password and accepts.
-  await page.goto(await latestEmailLink(email));
+  const inviteLink = await latestEmailLink(email);
+  await page.goto(inviteLink);
   await expect(page).toHaveURL(/\/reset-password\?welcome=1$/);
   await expect(page.getByText("Welcome to HealthAssist AI")).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -48,6 +49,13 @@ test("doctor: invited → sets password → accepts → submits licence → admi
   await expect(page.getByText("Inzira Demo Hospital (fictional) has invited you")).toBeVisible();
   await page.getByRole("button", { name: "Accept invitation" }).click();
 
+  // D22: the invitation link works once.
+  await signOut(page);
+  await page.goto(inviteLink);
+  await expect(page).toHaveURL(/\/login\?error=link_invalid$/);
+  await expect(page.getByText("This link is invalid or has expired.")).toBeVisible();
+  await signIn(page, email);
+
   // 3. No licence yet: the doctor is told, and sees no patients.
   await expect(page).toHaveURL(/\/doctor$/);
   await expect(page.getByText("Complete your profile and submit your licence")).toBeVisible();
@@ -56,8 +64,11 @@ test("doctor: invited → sets password → accepts → submits licence → admi
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
 
-  await page.getByLabel("Licence number").fill(`RMDC-E2E-${Date.now()}`);
-  await page.getByLabel("Licensing body").fill("Fictional Medical Council");
+  const licenceNumber = `RMDC-E2E-${Date.now()}`;
+  await page
+    .getByLabel("Licensing authority")
+    .selectOption({ label: "Rwanda Medical and Dental Council" });
+  await page.getByLabel("Licence number").fill(licenceNumber);
   await page.getByLabel("Expires on").fill("2030-12-31");
   await page.getByLabel(/Licence document/).setInputFiles({
     name: "licence.pdf",
@@ -71,36 +82,59 @@ test("doctor: invited → sets password → accepts → submits licence → admi
   await expect(page.getByRole("link", { name: "View document" })).toBeVisible();
   await signOut(page);
 
-  // 4. The admin reviews it. Verifying needs a method AND an attestation.
+  // 4. The hospital admin sees the licence but cannot verify it.
   await signIn(page, users.hospitalAdmin);
   await page.goto("/admin/doctors");
   await page.getByRole("link", { name }).click();
+  await expect(
+    page.getByText("Licences are verified by HealthAssist licence verification officers"),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Verify licence" })).toHaveCount(0);
+  await signOut(page);
+
+  // 5. The platform officer verifies it with a method, evidence and attestation.
+  await signIn(page, users.licenceOfficer);
+  await expect(page).toHaveURL(/\/verification$/);
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByText(`Hospitals: Inzira Demo Hospital (fictional)`)).toBeVisible();
   await page.getByLabel("How did you verify it?").selectOption("registry_lookup");
+  await page.getByLabel("Evidence reference").fill(`Register entry ${licenceNumber}`);
   await page.getByRole("button", { name: "Verify licence" }).click();
   await expect(alert(page, "confirm that you checked it")).toBeVisible();
-  await page.getByLabel("I confirm I checked this licence").check();
+  await page.getByLabel(/I checked this licence with the official source/).check();
   await page.getByRole("button", { name: "Verify licence" }).click();
   await expect(page.getByText("Licence verified.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Verified", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/Reviewed .* · Checked the public register/)).toBeVisible();
+  await expect(page.getByText(`Evidence: Register entry ${licenceNumber}`)).toBeVisible();
   await signOut(page);
 
-  // 5. The doctor's licence notice is gone.
+  // 6. The doctor's licence notice is gone.
   await signIn(page, email);
   await expect(page).toHaveURL(/\/doctor$/);
   await expect(page.getByText("Licence verification pending")).toHaveCount(0);
   await expect(page.getByText("Complete your profile and submit your licence")).toHaveCount(0);
 });
 
-test("verifying a licence requires a verification method", async ({ page }) => {
-  await signIn(page, users.hospitalAdmin);
-  await page.goto("/admin/doctors");
+test("officer: a rejection needs a reason, and the queue is the officer's own workspace", async ({
+  page,
+}) => {
+  await signIn(page, users.licenceOfficer);
   await page.getByRole("link", { name: "Dr. Jean-Paul Mugisha" }).click();
-  await page.getByLabel("I confirm I checked this licence").check();
-  await page.getByRole("button", { name: "Verify licence" }).click();
-  // The browser blocks submission (required select); status stays pending.
+  await page.getByLabel(/Reason for rejection/).fill("too short");
+  await page.getByRole("button", { name: "Reject licence" }).click();
+  // Blocked (minimum length); the licence stays pending.
   await expect(page.getByText("Pending verification").first()).toBeVisible();
+  for (const path of ["/admin", "/doctor", "/patient"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/verification$/);
+  }
+});
+
+test("platform admin sees the licence verification officers", async ({ page }) => {
+  await signIn(page, users.platformAdmin);
+  await page.goto("/admin/verifiers");
+  await expect(page.getByText("Claudine Licence-Officer · RW")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revoke" })).toBeVisible();
 });
 
 test("patient without an account: registered by hospital → link code → claims record", async ({
@@ -217,13 +251,17 @@ test("patient grants and revokes consent with a clear summary, and sees it in hi
 
 test("staff pages are closed to other roles", async ({ page }) => {
   await signIn(page, users.patient);
-  for (const path of ["/admin/patients", "/admin/doctors", "/doctor/profile"]) {
+  for (const path of ["/admin/patients", "/admin/doctors", "/doctor/profile", "/verification"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/patient$/);
   }
   await signOut(page);
 
   await signIn(page, users.hospitalAdmin);
-  await page.goto("/admin/hospitals");
-  await expect(page.getByText("Page not found")).toBeVisible();
+  for (const path of ["/admin/hospitals", "/admin/verifiers"]) {
+    await page.goto(path);
+    await expect(page.getByText("Page not found")).toBeVisible();
+  }
+  await page.goto("/verification");
+  await expect(page).toHaveURL(/\/admin$/);
 });

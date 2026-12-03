@@ -81,7 +81,12 @@ export async function LicenceHistory({
               <span className="text-muted-foreground">
                 {tl("reviewedOn", { date: date(l.last_reviewed_at) })}
                 {l.last_method && ` · ${tl(`method.${l.last_method}`)}`}
+                {l.last_evidence_reference &&
+                  ` · ${tl("evidence", { reference: l.last_evidence_reference })}`}
               </span>
+            )}
+            {l.submitted_by !== l.doctor_id && (
+              <span className="text-muted-foreground">{tl("submittedByHospital")}</span>
             )}
           </div>
           {l.last_decision === "rejected" && l.last_reason && (

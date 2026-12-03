@@ -103,62 +103,7 @@ export async function revokeInvitation(
 }
 
 // -----------------------------------------------------------------------------
-// Licence review
-// -----------------------------------------------------------------------------
-const reviewSchema = z.discriminatedUnion("decision", [
-  z.object({
-    decision: z.literal("verified"),
-    licenceId: id,
-    method: z.enum([
-      "registry_lookup",
-      "licensing_body_confirmation",
-      "original_document_inspected",
-    ]),
-    attest: z.literal("on"),
-  }),
-  z.object({
-    decision: z.literal("rejected"),
-    licenceId: id,
-    reason: z.string().trim().min(10).max(1000),
-  }),
-]);
-
-export async function reviewLicence(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { hospital } = await requireAdminHospital();
-  const parsed = reviewSchema.safeParse({
-    decision: field(formData, "decision"),
-    licenceId: field(formData, "licenceId"),
-    method: field(formData, "method"),
-    attest: field(formData, "attest"),
-    reason: field(formData, "reason"),
-  });
-  if (!parsed.success) {
-    return {
-      error:
-        field(formData, "decision") === "rejected"
-          ? "errors.rejection_reason_required"
-          : "errors.verification_attestation_required",
-    };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("review_doctor_licence", {
-    p_licence_id: parsed.data.licenceId,
-    p_hospital_id: hospital.id,
-    p_decision: parsed.data.decision,
-    p_method: parsed.data.decision === "verified" ? parsed.data.method : undefined,
-    p_reason: parsed.data.decision === "rejected" ? parsed.data.reason : undefined,
-  });
-  if (error) return { error: errorKey(error) };
-  revalidatePath("/admin", "layout");
-  return {
-    success:
-      parsed.data.decision === "verified" ? "admin.licenceVerified" : "admin.licenceRejected",
-  };
-}
-
-// -----------------------------------------------------------------------------
-// Membership management (RLS: admins of the hospital, never their own row)
+// Memberships (licence review is a platform role: see actions/verification.ts)
 // -----------------------------------------------------------------------------
 export async function updateMembership(
   _prev: ActionState,
@@ -314,14 +259,17 @@ export async function registerExistingPatient(
   if (!parsed.success) return { error: "errors.invalid_input" };
 
   const supabase = await createClient();
-  const { data: patientId, error } = await supabase.rpc("register_existing_patient", {
+  // Returns a status (not an exception) so failed lookups are kept for rate limiting (D20).
+  const { data, error } = await supabase.rpc("register_existing_patient", {
     p_hospital_id: hospital.id,
     p_record_number: parsed.data.recordNumber,
     p_date_of_birth: parsed.data.dateOfBirth,
     p_hospital_mrn: parsed.data.mrn,
   });
-  if (error || !patientId) return { error: errorKey(error) };
-  redirect(`/admin/patients/${patientId}`);
+  if (error) return { error: errorKey(error) };
+  const result = data as { ok: boolean; patient_id?: string; error?: string };
+  if (!result.ok || !result.patient_id) return { error: errorKey({ message: result.error }) };
+  redirect(`/admin/patients/${result.patient_id}`);
 }
 
 export async function updatePatientDetails(

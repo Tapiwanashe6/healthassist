@@ -241,6 +241,7 @@ export type Database = {
       };
       doctor_licences: {
         Row: {
+          authority_id: string | null;
           doctor_id: string;
           document_path: string | null;
           expires_on: string;
@@ -250,9 +251,11 @@ export type Database = {
           licence_number: string;
           licensing_body: string;
           submitted_at: string;
+          submitted_by: string;
         };
         ComputedFields: never;
         Insert: {
+          authority_id?: string | null;
           doctor_id: string;
           document_path?: string | null;
           expires_on: string;
@@ -262,8 +265,10 @@ export type Database = {
           licence_number: string;
           licensing_body: string;
           submitted_at?: string;
+          submitted_by: string;
         };
         Update: {
+          authority_id?: string | null;
           doctor_id?: string;
           document_path?: string | null;
           expires_on?: string;
@@ -273,8 +278,16 @@ export type Database = {
           licence_number?: string;
           licensing_body?: string;
           submitted_at?: string;
+          submitted_by?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "doctor_licences_authority_id_fkey";
+            columns: ["authority_id"];
+            isOneToOne: false;
+            referencedRelation: "licensing_authorities";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "doctor_licences_doctor_id_fkey";
             columns: ["doctor_id"];
@@ -295,6 +308,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "jurisdictions";
             referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "doctor_licences_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -656,7 +676,8 @@ export type Database = {
       licence_reviews: {
         Row: {
           decision: Database["public"]["Enums"]["licence_review_decision"];
-          hospital_id: string;
+          evidence_reference: string | null;
+          hospital_id: string | null;
           id: string;
           licence_id: string;
           method: Database["public"]["Enums"]["licence_verification_method"] | null;
@@ -667,7 +688,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           decision: Database["public"]["Enums"]["licence_review_decision"];
-          hospital_id: string;
+          evidence_reference?: string | null;
+          hospital_id?: string | null;
           id?: string;
           licence_id: string;
           method?: Database["public"]["Enums"]["licence_verification_method"] | null;
@@ -677,7 +699,8 @@ export type Database = {
         };
         Update: {
           decision?: Database["public"]["Enums"]["licence_review_decision"];
-          hospital_id?: string;
+          evidence_reference?: string | null;
+          hospital_id?: string | null;
           id?: string;
           licence_id?: string;
           method?: Database["public"]["Enums"]["licence_verification_method"] | null;
@@ -713,6 +736,111 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      licence_verifiers: {
+        Row: {
+          granted_at: string;
+          granted_by: string | null;
+          id: string;
+          jurisdiction_code: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          revoked_reason: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          jurisdiction_code: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          revoked_reason?: string | null;
+          user_id: string;
+        };
+        Update: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          jurisdiction_code?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          revoked_reason?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "licence_verifiers_granted_by_fkey";
+            columns: ["granted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "licence_verifiers_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "licence_verifiers_revoked_by_fkey";
+            columns: ["revoked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "licence_verifiers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      licensing_authorities: {
+        Row: {
+          abbreviation: string | null;
+          active: boolean;
+          created_at: string;
+          id: string;
+          jurisdiction_code: string;
+          name: string;
+          profession: string;
+          registry_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          abbreviation?: string | null;
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          jurisdiction_code: string;
+          name: string;
+          profession?: string;
+          registry_url?: string | null;
+        };
+        Update: {
+          abbreviation?: string | null;
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          jurisdiction_code?: string;
+          name?: string;
+          profession?: string;
+          registry_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "licensing_authorities_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
           },
         ];
       };
@@ -845,6 +973,46 @@ export type Database = {
           {
             foreignKeyName: "patient_link_codes_used_by_fkey";
             columns: ["used_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      patient_lookup_attempts: {
+        Row: {
+          attempted_at: string;
+          hospital_id: string;
+          id: number;
+          succeeded: boolean;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          hospital_id: string;
+          id?: never;
+          succeeded: boolean;
+          user_id: string;
+        };
+        Update: {
+          attempted_at?: string;
+          hospital_id?: string;
+          id?: never;
+          succeeded?: boolean;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "patient_lookup_attempts_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "patient_lookup_attempts_user_id_fkey";
+            columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -1342,6 +1510,8 @@ export type Database = {
       };
       doctor_licence_overview: {
         Row: {
+          authority_id: string | null;
+          authority_registry_url: string | null;
           doctor_id: string;
           document_path: string | null;
           expires_on: string;
@@ -1349,17 +1519,26 @@ export type Database = {
           issued_on: string | null;
           jurisdiction_code: string;
           last_decision: Database["public"]["Enums"]["licence_review_decision"] | null;
+          last_evidence_reference: string | null;
           last_method: Database["public"]["Enums"]["licence_verification_method"] | null;
           last_reason: string | null;
           last_reviewed_at: string | null;
           last_reviewer_id: string | null;
           licence_number: string;
-          licensing_body: string;
+          licensing_body: string | null;
           status: Database["public"]["Enums"]["licence_status"] | null;
           submitted_at: string;
+          submitted_by: string;
         };
         ComputedFields: never;
         Relationships: [
+          {
+            foreignKeyName: "doctor_licences_authority_id_fkey";
+            columns: ["authority_id"];
+            isOneToOne: false;
+            referencedRelation: "licensing_authorities";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "doctor_licences_doctor_id_fkey";
             columns: ["doctor_id"];
@@ -1380,6 +1559,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "jurisdictions";
             referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "doctor_licences_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "licence_reviews_reviewer_id_fkey";
@@ -1413,6 +1599,26 @@ export type Database = {
           p_role: Database["public"]["Enums"]["membership_role"];
         };
         Returns: string;
+      };
+      get_licence_verification_queue: {
+        Args: { p_include_reviewed?: boolean; p_licence_id?: string };
+        Returns: {
+          authority_name: string;
+          authority_registry_url: string;
+          doctor_id: string;
+          doctor_name: string;
+          document_path: string;
+          expires_on: string;
+          hospitals: string[];
+          issued_on: string;
+          jurisdiction_code: string;
+          licence_id: string;
+          licence_number: string;
+          status: Database["public"]["Enums"]["licence_status"];
+          submitted_at: string;
+          submitted_by_name: string;
+          submitted_on_behalf: boolean;
+        }[];
       };
       get_my_access_history: {
         Args: { p_limit?: number };
@@ -1467,6 +1673,10 @@ export type Database = {
           name: string;
         }[];
       };
+      grant_licence_verifier: {
+        Args: { p_email: string; p_jurisdiction_code: string };
+        Returns: string;
+      };
       grant_sharing_consent: {
         Args: {
           p_created_via?: Database["public"]["Enums"]["consent_created_via"];
@@ -1511,7 +1721,7 @@ export type Database = {
           p_hospital_mrn?: string;
           p_record_number: string;
         };
-        Returns: string;
+        Returns: Json;
       };
       register_new_patient: {
         Args: {
@@ -1530,12 +1740,16 @@ export type Database = {
       review_doctor_licence: {
         Args: {
           p_decision: Database["public"]["Enums"]["licence_review_decision"];
-          p_hospital_id: string;
+          p_evidence_reference?: string;
           p_licence_id: string;
           p_method?: Database["public"]["Enums"]["licence_verification_method"];
           p_reason?: string;
         };
         Returns: Database["public"]["Enums"]["licence_status"];
+      };
+      revoke_licence_verifier: {
+        Args: { p_reason: string; p_verifier_id: string };
+        Returns: undefined;
       };
       revoke_sharing_consent: {
         Args: { p_consent_id: string; p_reason?: string };
@@ -1549,6 +1763,16 @@ export type Database = {
           p_status: Database["public"]["Enums"]["hospital_status"];
         };
         Returns: undefined;
+      };
+      submit_doctor_licence: {
+        Args: {
+          p_authority_id: string;
+          p_doctor_id: string;
+          p_expires_on: string;
+          p_issued_on?: string;
+          p_licence_number: string;
+        };
+        Returns: string;
       };
     };
     Enums: {

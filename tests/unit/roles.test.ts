@@ -7,6 +7,7 @@ const base: Roles = {
   patient_id: null,
   admin_hospitals: [],
   doctor_hospitals: [],
+  licence_verifier_jurisdictions: [],
 };
 const hospital = { id: "00000000-0000-4000-b000-000000000001", name: "Demo", status: "active" };
 
@@ -23,6 +24,13 @@ describe("role routing", () => {
     ).toBe("/doctor");
     expect(homePathFor({ ...base, admin_hospitals: [hospital] })).toBe("/admin");
     expect(homePathFor({ ...base, is_platform_admin: true })).toBe("/admin");
+    expect(homePathFor({ ...base, licence_verifier_jurisdictions: ["RW"] })).toBe("/verification");
+  });
+
+  it("treats a missing verifier list as no verifier role", () => {
+    const legacy: Partial<Roles> = { ...base };
+    delete legacy.licence_verifier_jurisdictions;
+    expect(rolesSchema.parse(legacy).licence_verifier_jurisdictions).toEqual([]);
   });
 
   it("lists every workspace for a user with several roles", () => {

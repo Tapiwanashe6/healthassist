@@ -22,6 +22,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # CI needs no repository secrets: it runs against a throwaway local
+      # Supabase stack. Fail if anything that looks like a real key is committed.
+      - name: No committed secrets
+        run: |
+          if git grep -nIE 'sb_secret_[A-Za-z0-9_-]{10,}|sk-(proj-)?[A-Za-z0-9_-]{20,}|SUPABASE_SECRET_KEY=[A-Za-z0-9]|OPENAI_API_KEY=[A-Za-z0-9]' -- . ':!pnpm-lock.yaml'; then
+            echo "::error::Possible secret committed to the repository"
+            exit 1
+          fi
+
       - name: Lint, typecheck, unit tests
         run: |
           pnpm format:check

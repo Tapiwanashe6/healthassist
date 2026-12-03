@@ -110,3 +110,61 @@ export async function inviteHospitalAdmin(
     return { error: "errors.invite_email_failed" };
   }
 }
+
+// -----------------------------------------------------------------------------
+// Licence verification officers (D23)
+// -----------------------------------------------------------------------------
+export async function grantVerifier(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requirePlatformAdmin();
+  const parsed = z
+    .object({
+      fullName: z.string().trim().min(2).max(200),
+      email: z.email().max(254),
+      jurisdiction: z.string().trim().length(2),
+    })
+    .safeParse({
+      fullName: field(formData, "fullName"),
+      email: field(formData, "email"),
+      jurisdiction: field(formData, "jurisdiction"),
+    });
+  if (!parsed.success) return { error: "errors.invalid_input" };
+  const email = parsed.data.email.toLowerCase();
+
+  const supabase = await createClient();
+  const grant = () =>
+    supabase.rpc("grant_licence_verifier", {
+      p_email: email,
+      p_jurisdiction_code: parsed.data.jurisdiction,
+    });
+
+  let { error } = await grant();
+  if (error?.message === "user_not_found") {
+    // No account yet: send an invitation (creates the account), then appoint.
+    try {
+      await sendInvitationEmail(email, parsed.data.fullName);
+    } catch {
+      return { error: "errors.invite_email_failed" };
+    }
+    ({ error } = await grant());
+  }
+  if (error) return { error: errorKey(error) };
+  revalidatePath("/admin/verifiers");
+  return { success: "platform.verifierGranted" };
+}
+
+export async function revokeVerifier(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requirePlatformAdmin();
+  const parsed = z
+    .object({ verifierId: z.guid(), reason: z.string().trim().min(5).max(500) })
+    .safeParse({ verifierId: field(formData, "verifierId"), reason: field(formData, "reason") });
+  if (!parsed.success) return { error: "errors.revocation_reason_required" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revoke_licence_verifier", {
+    p_verifier_id: parsed.data.verifierId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { error: errorKey(error) };
+  revalidatePath("/admin/verifiers");
+  return { success: "platform.verifierRevoked" };
+}
