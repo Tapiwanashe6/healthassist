@@ -108,25 +108,46 @@ insert into public.hospital_memberships (user_id, hospital_id, department_id, ro
   ('00000000-0000-4000-a000-000000000012', '00000000-0000-4000-b000-000000000001',
    '00000000-0000-4000-c000-000000000003', 'doctor', 'active', '00000000-0000-4000-a000-000000000002');
 
--- Dr. Keza is verified; Dr. Mugisha is awaiting license verification (shows the
--- "pending verification" state and has no clinical access).
-insert into public.doctor_profiles (user_id, license_number, licensing_body, specialty,
-                                    license_verified_at, license_verified_by) values
-  ('00000000-0000-4000-a000-000000000011', 'DEMO-RMDC-0001', 'Rwanda Medical and Dental Council',
-   'Internal Medicine', now(), '00000000-0000-4000-a000-000000000002'),
-  ('00000000-0000-4000-a000-000000000012', 'DEMO-RMDC-0002', 'Rwanda Medical and Dental Council',
-   'General Practice', null, null);
+-- Dr. Keza holds a verified licence; Dr. Mugisha's is awaiting verification
+-- (shows the "pending" state and has no clinical access).
+insert into public.doctor_profiles (user_id, specialty) values
+  ('00000000-0000-4000-a000-000000000011', 'Internal Medicine'),
+  ('00000000-0000-4000-a000-000000000012', 'General Practice');
+
+insert into public.doctor_licences (id, doctor_id, licence_number, licensing_body, jurisdiction_code, issued_on, expires_on) values
+  ('00000000-0000-4000-e000-000000000011', '00000000-0000-4000-a000-000000000011', 'DEMO-RMDC-0001',
+   'Rwanda Medical and Dental Council', 'RW', current_date - 200, current_date + 165),
+  ('00000000-0000-4000-e000-000000000012', '00000000-0000-4000-a000-000000000012', 'DEMO-RMDC-0002',
+   'Rwanda Medical and Dental Council', 'RW', current_date - 30, current_date + 335);
+
+insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decision, method) values
+  ('00000000-0000-4000-e000-000000000011', '00000000-0000-4000-a000-000000000002',
+   '00000000-0000-4000-b000-000000000001', 'verified', 'registry_lookup');
+
+-- A second, pending hospital for the platform-admin verification flow.
+insert into public.hospitals (id, name, slug, jurisdiction_code, status)
+values ('00000000-0000-4000-b000-000000000002', 'Umucyo Demo Clinic (fictional)', 'umucyo-demo', 'RW', 'pending');
 
 -- -----------------------------------------------------------------------------
 -- Patients (fictional)
 -- -----------------------------------------------------------------------------
-insert into public.patient_profiles (id, user_id, full_name, date_of_birth, sex_at_birth, created_by) values
-  ('00000000-0000-4000-d000-000000000021', '00000000-0000-4000-a000-000000000021', 'Alice Uwimana',
+insert into public.patient_profiles (id, user_id, record_number, full_name, date_of_birth, sex_at_birth, created_by) values
+  ('00000000-0000-4000-d000-000000000021', '00000000-0000-4000-a000-000000000021', 'HA-AXR7K2M9', 'Alice Uwimana',
    '1988-04-12', 'female', '00000000-0000-4000-a000-000000000021'),
-  ('00000000-0000-4000-d000-000000000022', '00000000-0000-4000-a000-000000000022', 'Samuel Habimana',
+  ('00000000-0000-4000-d000-000000000022', '00000000-0000-4000-a000-000000000022', 'HA-SMH4P8Q3', 'Samuel Habimana',
    '1975-09-30', 'male', '00000000-0000-4000-a000-000000000022'),
-  ('00000000-0000-4000-d000-000000000023', '00000000-0000-4000-a000-000000000023', 'Diane Ingabire',
-   '2001-01-05', 'female', '00000000-0000-4000-a000-000000000023');
+  ('00000000-0000-4000-d000-000000000023', '00000000-0000-4000-a000-000000000023', 'HA-DGN5T6W2', 'Diane Ingabire',
+   '2001-01-05', 'female', '00000000-0000-4000-a000-000000000023'),
+  -- Registered by the hospital; no HealthAssist account yet.
+  ('00000000-0000-4000-d000-000000000024', null, 'HA-JBN9K3R7', 'Jean Bosco Nkurunziza',
+   '1962-11-20', 'male', '00000000-0000-4000-a000-000000000002');
+
+-- Alice, Samuel and Jean Bosco hold records at Inzira. Diane self-registered
+-- and is not registered at any hospital.
+insert into public.hospital_patient_registrations (hospital_id, patient_id, hospital_mrn, registered_by) values
+  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-d000-000000000021', 'INZ-000101', '00000000-0000-4000-a000-000000000002'),
+  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-d000-000000000022', 'INZ-000102', '00000000-0000-4000-a000-000000000002'),
+  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-d000-000000000024', 'INZ-000103', '00000000-0000-4000-a000-000000000002');
 
 -- Alice and Samuel are in Dr. Keza's care. Diane has no care relationship.
 insert into public.care_assignments (patient_id, doctor_id, hospital_id, assigned_by) values

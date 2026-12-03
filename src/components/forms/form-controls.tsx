@@ -11,15 +11,22 @@ import { cn } from "@/lib/utils";
 export function SubmitButton({
   children,
   className,
+  variant = "default",
+  pending: pendingProp,
 }: {
   children: React.ReactNode;
   className?: string;
+  variant?: "default" | "destructive" | "outline";
+  /** For forms submitted via onSubmit, where useFormStatus does not apply. */
+  pending?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const formStatus = useFormStatus();
+  const pending = pendingProp ?? formStatus.pending;
   return (
     <Button
       type="submit"
       size="lg"
+      variant={variant}
       className={cn("w-full", className)}
       disabled={pending}
       aria-busy={pending}
@@ -38,7 +45,7 @@ export function FormMessage({
 }: {
   messageKey?: string;
   tone?: "error" | "success";
-  namespace: string;
+  namespace?: string;
 }) {
   const t = useTranslations(namespace);
   if (!messageKey) return null;
@@ -57,21 +64,23 @@ export function FormMessage({
   );
 }
 
+/** `id` defaults to `name`; pass one when the same field appears twice on a page. */
 export function TextField({
   name,
+  id = name,
   label,
   error,
   hint,
   className,
   ...inputProps
 }: React.ComponentProps<"input"> & { name: string; label: string; error?: string; hint?: string }) {
-  const errorId = `${name}-error`;
-  const hintId = `${name}-hint`;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
-        id={name}
+        id={id}
         name={name}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={cn(hint && hintId, error && errorId) || undefined}
@@ -88,6 +97,67 @@ export function TextField({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+export function SelectField({
+  name,
+  id = name,
+  label,
+  options,
+  defaultValue,
+  placeholder,
+  required,
+  className,
+}: {
+  name: string;
+  id?: string;
+  label: string;
+  options: { value: string; label: string }[];
+  defaultValue?: string;
+  placeholder?: string;
+  required?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("space-y-1.5", className)}>
+      <Label htmlFor={id}>{label}</Label>
+      <select
+        id={id}
+        name={name}
+        required={required}
+        defaultValue={defaultValue ?? ""}
+        className="border-input h-11 w-full rounded-md border bg-transparent px-3 text-base"
+      >
+        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function TextAreaField({
+  name,
+  id = name,
+  label,
+  className,
+  ...props
+}: React.ComponentProps<"textarea"> & { name: string; label: string }) {
+  return (
+    <div className={cn("space-y-1.5", className)}>
+      <Label htmlFor={id}>{label}</Label>
+      <textarea
+        id={id}
+        name={name}
+        rows={3}
+        className="border-input w-full rounded-md border bg-transparent px-3 py-2 text-base"
+        {...props}
+      />
     </div>
   );
 }

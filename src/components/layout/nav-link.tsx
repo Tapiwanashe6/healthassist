@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ClipboardList, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import {
+  BadgeCheck,
+  Building2,
+  ClipboardList,
+  Layers,
+  LayoutDashboard,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Icons are looked up by name: components cannot cross the server→client boundary.
@@ -12,6 +21,9 @@ const icons = {
   patients: Users,
   audit: ClipboardList,
   hospitals: Building2,
+  doctors: Stethoscope,
+  departments: Layers,
+  profile: BadgeCheck,
 } as const;
 
 export type NavIcon = keyof typeof icons;

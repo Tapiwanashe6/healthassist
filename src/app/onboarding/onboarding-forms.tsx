@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { submitWithoutReset } from "@/lib/forms";
 import { useTranslations } from "next-intl";
 import { FormMessage, SubmitButton, TextField } from "@/components/forms/form-controls";
 import { Label } from "@/components/ui/label";
@@ -10,10 +11,10 @@ import { initialActionState } from "@/server/actions/types";
 
 export function PolicyAcceptanceForm({ policies }: { policies: PendingPolicy[] }) {
   const t = useTranslations("onboarding");
-  const [state, action] = useActionState(acceptPolicies, initialActionState);
+  const [state, action, pending] = useActionState(acceptPolicies, initialActionState);
 
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <FormMessage namespace="onboarding" messageKey={state.error} />
       {policies.map((policy) => (
         <div key={policy.id} className="space-y-3 rounded-xl border p-4">
@@ -41,7 +42,7 @@ export function PolicyAcceptanceForm({ policies }: { policies: PendingPolicy[] }
           </label>
         </div>
       ))}
-      <SubmitButton>{t("acceptSubmit")}</SubmitButton>
+      <SubmitButton pending={pending}>{t("acceptSubmit")}</SubmitButton>
     </form>
   );
 }
@@ -50,11 +51,11 @@ const SEX_OPTIONS = ["female", "male", "intersex", "prefer_not_to_say"] as const
 
 export function PatientProfileForm({ maxDate }: { maxDate: string }) {
   const t = useTranslations("onboarding");
-  const [state, action] = useActionState(createPatientProfile, initialActionState);
+  const [state, action, pending] = useActionState(createPatientProfile, initialActionState);
   const fe = state.fieldErrors ?? {};
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5" noValidate>
       <FormMessage namespace="onboarding" messageKey={state.error} />
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -109,7 +110,7 @@ export function PatientProfileForm({ maxDate }: { maxDate: string }) {
           />
         </div>
       </fieldset>
-      <SubmitButton>{t("profileSubmit")}</SubmitButton>
+      <SubmitButton pending={pending}>{t("profileSubmit")}</SubmitButton>
     </form>
   );
 }

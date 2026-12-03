@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(25);
+select plan(24);
 
 -- Fixed seed identifiers
 \set alice_user   '\'00000000-0000-4000-a000-000000000021\''
@@ -71,8 +71,8 @@ select is_empty('select 1 from public.care_assignments', 'Diane has no care assi
 -- Hospital admin: operational access only (D4)
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
-select results_eq('select count(*)::int from public.patient_profiles', array[2],
-  'hospital admin sees only patients in care at their hospital');
+select results_eq('select count(*)::int from public.patient_profiles', array[3],
+  'hospital admin sees only patients registered at their hospital (not Diane)');
 select ok(not public.can_view_patient_record(:alice::uuid, :hospital::uuid, 'encounter', null),
   'hospital admin has no clinical read access');
 select is_empty(format($$update public.hospital_memberships set status = 'suspended' where user_id = %L returning 1$$, :hadmin),
@@ -85,23 +85,23 @@ select isnt_empty('select 1 from public.audit_logs', 'hospital admin can read th
 select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
 select results_eq('select count(*)::int from public.patient_profiles', array[2],
   'a verified doctor sees the identity of patients in their care');
-select throws_ok(format($$update public.doctor_profiles set license_verified_at = now(), license_verified_by = %L$$, :keza),
-  '42501', null, 'a doctor cannot verify their own license');
+select throws_ok($$insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decision, method)
+                   values ('00000000-0000-4000-e000-000000000012', '00000000-0000-4000-a000-000000000011',
+                           '00000000-0000-4000-b000-000000000001', 'verified', 'registry_lookup')$$,
+  '42501', null, 'a doctor cannot write licence reviews directly');
 
 select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
 select is_empty('select 1 from public.patient_profiles', 'an unverified doctor sees no patients');
 
--- Changing license details clears verification.
+-- A rejected licence removes clinical access and directory listing.
 reset role;
-update public.doctor_profiles set license_number = 'DEMO-RMDC-9999' where user_id = :keza;
-select is((select license_verified_at from public.doctor_profiles where user_id = :keza), null,
-  'changing the license number clears verification');
+insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decision, reason)
+values ('00000000-0000-4000-e000-000000000011', :hadmin, :hospital, 'rejected', 'Registry shows licence suspended');
 
--- Patients can still see verified doctors in the directory (Keza is now unverified, so only via a fresh check)
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
 select is_empty(format('select 1 from public.clinician_directory where user_id = %L', :keza),
-  'the clinician directory lists only verified doctors');
+  'the clinician directory lists only doctors with a valid licence');
 
 select * from finish();
 rollback;

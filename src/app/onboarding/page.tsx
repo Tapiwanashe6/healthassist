@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
-import { Hourglass } from "lucide-react";
+import { Hourglass, KeyRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
+import { ActionForm } from "@/components/forms/action-form";
+import { TextField } from "@/components/forms/form-controls";
+import { PendingInvitations } from "@/components/staff/pending-invitations";
 import { homePathFor } from "@/lib/auth/roles";
 import { getViewer } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/server/actions/auth";
+import { claimRecord } from "@/server/actions/onboarding";
 import { PatientProfileForm, PolicyAcceptanceForm } from "./onboarding-forms";
 
 export const metadata = { title: "Welcome" };
@@ -38,9 +42,11 @@ export default async function OnboardingPage() {
       .select("id", { count: "exact", head: true })
       .eq("user_id", viewer.userId);
 
+    const maxDate = new Date().toISOString().slice(0, 10);
     content =
       (count ?? 0) > 0 ? (
         <div className="space-y-4">
+          <PendingInvitations />
           <span className="bg-secondary text-primary flex size-11 items-center justify-center rounded-full">
             <Hourglass className="size-5" aria-hidden="true" />
           </span>
@@ -51,11 +57,46 @@ export default async function OnboardingPage() {
         </div>
       ) : (
         <>
+          {/* Staff invited by email accept here instead of creating a patient profile. */}
+          <PendingInvitations />
+          <section className="bg-secondary space-y-4 rounded-xl p-5" aria-labelledby="claim-title">
+            <div className="flex items-start gap-3">
+              <KeyRound className="text-brand-blue mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <div>
+                <h2 id="claim-title" className="text-primary font-semibold">
+                  {t("onboarding.claimTitle")}
+                </h2>
+                <p className="text-muted-foreground text-sm">{t("onboarding.claimBody")}</p>
+              </div>
+            </div>
+            <ActionForm
+              action={claimRecord}
+              submitLabel={t("onboarding.claimSubmit")}
+              submitVariant="outline"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  name="code"
+                  label={t("onboarding.claimCode")}
+                  required
+                  autoComplete="off"
+                  placeholder="XXXXX-XXXXX"
+                />
+                <TextField
+                  name="claimDateOfBirth"
+                  type="date"
+                  label={t("onboarding.claimDateOfBirth")}
+                  required
+                  max={maxDate}
+                />
+              </div>
+            </ActionForm>
+          </section>
           <Heading
             title={t("onboarding.profileTitle")}
             subtitle={t("onboarding.profileSubtitle")}
           />
-          <PatientProfileForm maxDate={new Date().toISOString().slice(0, 10)} />
+          <PatientProfileForm maxDate={maxDate} />
         </>
       );
   }

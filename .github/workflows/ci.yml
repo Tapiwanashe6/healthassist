@@ -43,11 +43,13 @@ jobs:
 
       - name: Build
         run: |
-          eval "$(pnpm exec supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
+          eval "$(pnpm exec supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=')"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
             echo "NEXT_PUBLIC_SITE_URL=http://localhost:3100"
+            # Local, throwaway stack key: lets e2e send invitation emails to Mailpit.
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
           } > .env.local
           pnpm build
 

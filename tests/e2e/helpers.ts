@@ -28,10 +28,11 @@ export async function latestEmailLink(to: string): Promise<string> {
     const { messages } = (await res.json()) as { messages: { ID: string }[] };
     if (messages?.length) {
       const msg = (await (await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json()) as {
-        Text: string;
+        HTML: string;
       };
-      const link = msg.Text.match(/https?:\/\/\S+verify\S+/)?.[0];
-      if (link) return link.replace(/[)\]>]+$/, "");
+      // Our templates link to /auth/confirm?token_hash=… (supabase/templates).
+      const link = msg.HTML.match(/href="(https?:\/\/[^"]*\/auth\/confirm[^"]*)"/)?.[1];
+      if (link) return link.replaceAll("&amp;", "&");
     }
     await new Promise((r) => setTimeout(r, 500));
   }

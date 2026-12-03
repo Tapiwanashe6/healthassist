@@ -6,6 +6,8 @@ export type ActionState = {
   error?: string;
   fieldErrors?: Record<string, string>;
   success?: string;
+  /** A value to show the user once, e.g. a newly issued link code. */
+  value?: string;
 };
 
 export const initialActionState: ActionState = {};

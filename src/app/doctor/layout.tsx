@@ -18,6 +18,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const t = await getTranslations("nav");
   const nav: NavItem[] = [
     { href: "/doctor", label: t("dashboard"), icon: "dashboard", exact: true },
+    { href: "/doctor/profile", label: t("profile"), icon: "profile" },
   ];
   return (
     <WorkspaceShell workspace="doctor" viewer={viewer} nav={nav}>

@@ -11,6 +11,7 @@ import {
 import { getFormatter, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { PendingInvitations } from "@/components/staff/pending-invitations";
 import { SectionCard } from "@/components/layout/section-card";
 import { Button } from "@/components/ui/button";
 import { requireWorkspace } from "@/lib/auth/session";
@@ -27,7 +28,9 @@ export default async function PatientDashboard() {
   const [{ data: profile }, { data: careTeam }, { data: consents }] = await Promise.all([
     supabase
       .from("patient_profiles")
-      .select("full_name, date_of_birth, emergency_contact_name, emergency_contact_phone")
+      .select(
+        "full_name, record_number, date_of_birth, emergency_contact_name, emergency_contact_phone",
+      )
       .eq("id", patientId)
       .single(),
     supabase
@@ -56,6 +59,7 @@ export default async function PatientDashboard() {
 
   return (
     <>
+      <PendingInvitations />
       <PageHeader title={t("greeting", { name: firstName })} description={t("greetingSubtitle")} />
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -69,6 +73,11 @@ export default async function PatientDashboard() {
 
         <SectionCard title={t("profileTitle")} icon={UserRound}>
           <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-muted-foreground">{t("recordNumber")}</dt>
+              <dd className="font-mono font-medium tracking-wide">{profile?.record_number}</dd>
+              <dd className="text-muted-foreground text-xs">{t("recordNumberHint")}</dd>
+            </div>
             <div>
               <dt className="text-muted-foreground">{t("dateOfBirth")}</dt>
               <dd className="font-medium">

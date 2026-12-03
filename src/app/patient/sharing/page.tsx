@@ -1,5 +1,15 @@
-import { Building2, History, Info, ShieldCheck, UserRound } from "lucide-react";
+import Link from "next/link";
+import {
+  Building2,
+  ChevronRight,
+  History,
+  Hospital,
+  Share2,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/layout/section-card";
@@ -9,21 +19,27 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Sharing & access" };
 
-/**
- * ARCHITECTURE §5.3 "What patients see". Read-only in Phase 1: granting and
- * revoking arrive in Phase 2 (the database functions already exist).
- */
+/** ARCHITECTURE §5.3 "What patients see": who can see the record, and every access. */
 export default async function SharingPage() {
   await requireWorkspace("patient");
   const supabase = await createClient();
   const [t, format] = await Promise.all([getTranslations("sharing"), getFormatter()]);
 
-  const [{ data: consents, error: consentsError }, { data: history, error: historyError }] =
-    await Promise.all([
-      supabase.rpc("get_my_sharing_consents"),
-      supabase.rpc("get_my_access_history", { p_limit: 50 }),
-    ]);
-  if (consentsError || historyError) throw new Error("Could not load sharing information");
+  const [
+    { data: consents, error: consentsError },
+    { data: history, error: historyError },
+    { data: registrations, error: registrationsError },
+  ] = await Promise.all([
+    supabase.rpc("get_my_sharing_consents"),
+    supabase.rpc("get_my_access_history", { p_limit: 50 }),
+    // RLS: patients read their own registrations; hospital names via hospitals_read.
+    supabase
+      .from("hospital_patient_registrations")
+      .select("id, registered_at, hospital_mrn, hospital:hospitals(name)")
+      .order("registered_at", { ascending: false }),
+  ]);
+  if (consentsError || historyError || registrationsError)
+    throw new Error("Could not load sharing information");
 
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
   const dateTime = (iso: string) =>
@@ -31,12 +47,18 @@ export default async function SharingPage() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("subtitle")} />
-
-      <p className="bg-secondary text-secondary-foreground mb-6 flex items-start gap-2 rounded-lg px-4 py-3 text-sm">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {t("readOnlyNotice")}
-      </p>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Button asChild size="lg">
+            <Link href="/patient/sharing/new">
+              <Share2 aria-hidden="true" />
+              {t("shareCta")}
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard title={t("consentsTitle")} icon={ShieldCheck}>
@@ -68,17 +90,29 @@ export default async function SharingPage() {
                         {t(`status.${status}`)}
                       </span>
                     </div>
-                    <p className="text-muted-foreground mt-3 text-xs">
-                      {[
-                        t("grantedOn", { date: date(c.granted_at) }),
-                        c.expires_at && !c.revoked_at
-                          ? t("expiresOn", { date: date(c.expires_at) })
-                          : null,
-                        c.revoked_at ? t("revokedOn", { date: date(c.revoked_at) }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-muted-foreground text-xs">
+                        {[
+                          t("grantedOn", { date: date(c.granted_at) }),
+                          c.expires_at && !c.revoked_at
+                            ? t(c.is_expired ? "expiredOn" : "expiresOn", {
+                                date: date(c.expires_at),
+                              })
+                            : null,
+                          c.revoked_at ? t("revokedOn", { date: date(c.revoked_at) }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      <Link
+                        href={`/patient/sharing/${c.id}`}
+                        className="text-brand-blue inline-flex items-center text-sm font-medium hover:underline"
+                        aria-label={`${t("viewDetails")}: ${c.grantee_name ?? t("unknownGrantee")}`}
+                      >
+                        {t("viewDetails")}
+                        <ChevronRight className="size-4" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </li>
                 );
               })}
@@ -121,6 +155,22 @@ export default async function SharingPage() {
                 </li>
               ))}
             </ol>
+          )}
+        </SectionCard>
+        <SectionCard title={t("registrationsTitle")} icon={Hospital} className="lg:col-span-2">
+          {registrations.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("registrationsEmpty")}</p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {registrations.map((r) => (
+                <li key={r.id} className="rounded-lg border p-4 text-sm">
+                  <p className="font-medium">{r.hospital?.name ?? "—"}</p>
+                  <p className="text-muted-foreground">
+                    {t("registeredOn", { date: date(r.registered_at) })}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
         </SectionCard>
       </div>

@@ -1,147 +1,164 @@
-import { Activity, BadgeCheck, Building2, Clock, Layers, Stethoscope, Users } from "lucide-react";
+import Link from "next/link";
+import {
+  Activity,
+  Building2,
+  ClipboardCheck,
+  MailPlus,
+  Stethoscope,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard, StatCard } from "@/components/layout/section-card";
-import { requireWorkspace } from "@/lib/auth/session";
+import { LicenceStatusBadge } from "@/components/staff/licence-status-badge";
+import { PendingInvitations } from "@/components/staff/pending-invitations";
+import { Button } from "@/components/ui/button";
+import { getAdminContext } from "@/lib/admin/context";
+import { listHospitalDoctors } from "@/lib/admin/queries";
 import { createClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Administration" };
 
 export default async function AdminDashboard() {
-  const viewer = await requireWorkspace("admin");
+  const { hospital, isPlatformAdmin } = await getAdminContext();
   const supabase = await createClient();
   const [t, format] = await Promise.all([getTranslations("admin"), getFormatter()]);
 
-  // Multi-hospital switching arrives in Phase 2; show the first hospital for now.
-  const hospital = viewer.roles.admin_hospitals[0];
-
-  const hospitalsList = viewer.roles.is_platform_admin
-    ? ((await supabase.from("hospitals").select("id, name, status").order("name")).data ?? [])
-    : [];
-
   if (!hospital) {
+    const { data: hospitals } = await supabase
+      .from("hospitals")
+      .select("id, name, status")
+      .order("name");
     return (
       <>
-        <PageHeader title={t("platformTitle")} />
+        <PendingInvitations />
+        <PageHeader
+          title={t("platformTitle")}
+          actions={
+            isPlatformAdmin && (
+              <Button asChild>
+                <Link href="/admin/hospitals">{t("hospitalsTitle")}</Link>
+              </Button>
+            )
+          }
+        />
         <SectionCard title={t("hospitalsTitle")} icon={Building2}>
-          {hospitalsList.length === 0 ? (
+          {!hospitals?.length ? (
             <EmptyState icon={Building2} title={t("noHospital")} />
           ) : (
-            <HospitalList hospitals={hospitalsList} statusLabel={(s) => t(`hospitalStatus.${s}`)} />
+            <ul className="divide-y">
+              {hospitals.map((h) => (
+                <li
+                  key={h.id}
+                  className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+                >
+                  <span className="font-medium">{h.name}</span>
+                  <span className="bg-muted rounded-full px-2.5 py-0.5 text-xs font-medium">
+                    {t(`hospitalStatus.${h.status}`)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </SectionCard>
       </>
     );
   }
 
-  const [{ data: departments }, { data: doctorMemberships }, { data: care }, { data: activity }] =
+  const [doctors, { count: patientCount }, { count: inviteCount }, { data: activity }] =
     await Promise.all([
+      listHospitalDoctors(hospital.id),
       supabase
-        .from("departments")
-        .select("id, name, active")
-        .eq("hospital_id", hospital.id)
-        .order("name"),
+        .from("hospital_patient_registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("hospital_id", hospital.id),
       supabase
-        .from("hospital_memberships")
-        .select(
-          "user_id, status, profile:profiles!hospital_memberships_user_id_fkey(full_name), department:departments(name)",
-        )
+        .from("staff_invitations")
+        .select("id", { count: "exact", head: true })
         .eq("hospital_id", hospital.id)
-        .eq("role", "doctor")
-        .order("created_at"),
-      supabase.from("care_assignments").select("patient_id").eq("hospital_id", hospital.id),
+        .eq("status", "pending"),
       supabase
         .from("audit_logs")
         .select("id, action, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)")
         .eq("hospital_id", hospital.id)
         .order("created_at", { ascending: false })
-        .limit(8),
+        .limit(6),
     ]);
-
-  const doctorIds = (doctorMemberships ?? []).map((m) => m.user_id);
-  const { data: doctorProfiles } = doctorIds.length
-    ? await supabase
-        .from("doctor_profiles")
-        .select("user_id, specialty, license_verified_at")
-        .in("user_id", doctorIds)
-    : { data: [] };
-
-  const patientCount = new Set((care ?? []).map((c) => c.patient_id)).size;
+  const reviewQueue = doctors.filter((d) => d.licenceStatus === "pending");
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("subtitle", { hospital: hospital.name })} />
+      <PendingInvitations />
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle", { hospital: hospital.name })}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/admin/doctors#invite">
+                <MailPlus aria-hidden="true" />
+                {t("inviteDoctor")}
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/admin/patients/new">
+                <UserPlus aria-hidden="true" />
+                {t("registerPatient")}
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t("statPatients")} value={patientCount} icon={Users} />
+        <StatCard label={t("statPatients")} value={patientCount ?? 0} icon={Users} />
+        <StatCard label={t("statDoctors")} value={doctors.length} icon={Stethoscope} />
         <StatCard
-          label={t("statDoctors")}
-          value={doctorMemberships?.length ?? 0}
-          icon={Stethoscope}
+          label={t("statPendingReviews")}
+          value={reviewQueue.length}
+          icon={ClipboardCheck}
         />
-        <StatCard label={t("statDepartments")} value={departments?.length ?? 0} icon={Layers} />
-        <StatCard label={t("statConsultations")} value={0} icon={Activity} />
+        <StatCard label={t("statPendingInvites")} value={inviteCount ?? 0} icon={MailPlus} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <SectionCard title={t("doctorsTitle")} icon={Stethoscope} className="lg:col-span-2">
-          {!doctorMemberships?.length ? (
-            <EmptyState icon={Stethoscope} title={t("doctorsEmpty")} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SectionCard title={t("reviewQueueTitle")} icon={ClipboardCheck}>
+          {reviewQueue.length === 0 ? (
+            <EmptyState icon={ClipboardCheck} title={t("reviewQueueEmpty")} />
           ) : (
             <ul className="divide-y">
-              {doctorMemberships.map((m) => {
-                const dp = doctorProfiles?.find((d) => d.user_id === m.user_id);
-                const verified = Boolean(dp?.license_verified_at);
-                return (
-                  <li
-                    key={m.user_id}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              {reviewQueue.map((d) => (
+                <li
+                  key={d.userId}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <Link
+                    href={`/admin/doctors/${d.userId}`}
+                    className="text-primary font-medium underline-offset-4 hover:underline"
                   >
-                    <div>
-                      <p className="font-medium">{m.profile?.full_name}</p>
-                      <p className="text-muted-foreground text-sm">
-                        {[...new Set([dp?.specialty, m.department?.name].filter(Boolean))].join(
-                          " · ",
-                        )}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        verified ? "bg-success-soft text-success" : "bg-warning-soft text-warning",
-                      )}
-                    >
-                      {verified ? (
-                        <BadgeCheck className="size-3" aria-hidden="true" />
-                      ) : (
-                        <Clock className="size-3" aria-hidden="true" />
-                      )}
-                      {verified ? t("licenseVerified") : t("licensePending")}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </SectionCard>
-
-        <SectionCard title={t("departmentsTitle")} icon={Layers}>
-          {!departments?.length ? (
-            <EmptyState icon={Layers} title={t("departmentsEmpty")} />
-          ) : (
-            <ul className="space-y-2">
-              {departments.map((d) => (
-                <li key={d.id} className="bg-muted rounded-lg px-3 py-2 text-sm font-medium">
-                  {d.name}
+                    {d.fullName}
+                  </Link>
+                  <LicenceStatusBadge status={d.licenceStatus} />
                 </li>
               ))}
             </ul>
           )}
         </SectionCard>
 
-        <SectionCard title={t("activityTitle")} icon={Activity} className="lg:col-span-3">
+        <SectionCard
+          title={t("activityTitle")}
+          icon={Activity}
+          action={
+            <Link
+              href="/admin/audit"
+              className="text-brand-blue text-sm font-medium hover:underline"
+            >
+              {t("viewAllActivity")}
+            </Link>
+          }
+        >
           {!activity?.length ? (
             <EmptyState icon={Activity} title={t("activityEmpty")} />
           ) : (
@@ -168,34 +185,7 @@ export default async function AdminDashboard() {
             </ul>
           )}
         </SectionCard>
-
-        {hospitalsList.length > 0 && (
-          <SectionCard title={t("hospitalsTitle")} icon={Building2} className="lg:col-span-3">
-            <HospitalList hospitals={hospitalsList} statusLabel={(s) => t(`hospitalStatus.${s}`)} />
-          </SectionCard>
-        )}
       </div>
     </>
-  );
-}
-
-function HospitalList({
-  hospitals,
-  statusLabel,
-}: {
-  hospitals: { id: string; name: string; status: string }[];
-  statusLabel: (status: string) => string;
-}) {
-  return (
-    <ul className="divide-y">
-      {hospitals.map((h) => (
-        <li key={h.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
-          <span className="font-medium">{h.name}</span>
-          <span className="bg-muted rounded-full px-2.5 py-0.5 text-xs font-medium">
-            {statusLabel(h.status)}
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }

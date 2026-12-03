@@ -6,13 +6,20 @@ import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata = { title: "Choose a new password" };
 
-/** Reached from the recovery email via /auth/callback, which signs the user in. */
-export default async function ResetPasswordPage() {
+/**
+ * Reached from the recovery or invitation email via /auth/confirm, which signs
+ * the user in. Invited staff arrive with ?welcome=1 to set their first password.
+ */
+export default async function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
+  const { welcome } = await searchParams;
   const viewer = await getViewer();
   if (!viewer) redirect("/login?error=link_invalid");
   const t = await getTranslations("auth");
   return (
-    <AuthCard title={t("resetTitle")}>
+    <AuthCard
+      title={welcome === "1" ? t("welcomeTitle") : t("resetTitle")}
+      subtitle={welcome === "1" ? t("welcomeSubtitle") : undefined}
+    >
       <ResetPasswordForm />
     </AuthCard>
   );

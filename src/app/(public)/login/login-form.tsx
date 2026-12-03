@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { submitWithoutReset } from "@/lib/forms";
 import { useTranslations } from "next-intl";
 import { FormMessage, SubmitButton, TextField } from "@/components/forms/form-controls";
 import { signIn } from "@/server/actions/auth";
@@ -10,10 +11,10 @@ import { initialActionState } from "@/server/actions/types";
 export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
   const t = useTranslations("auth");
   const tCommon = useTranslations("common");
-  const [state, action] = useActionState(signIn, initialActionState);
+  const [state, action, pending] = useActionState(signIn, initialActionState);
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5" noValidate>
       {next && <input type="hidden" name="next" value={next} />}
       <FormMessage
         namespace="auth"
@@ -35,7 +36,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
           {t("forgotPassword")}
         </Link>
       </div>
-      <SubmitButton>{tCommon("signIn")}</SubmitButton>
+      <SubmitButton pending={pending}>{tCommon("signIn")}</SubmitButton>
     </form>
   );
 }

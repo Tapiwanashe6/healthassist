@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { errorKey } from "@/lib/errors";
 import { getViewer } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "./types";
@@ -89,5 +90,45 @@ export async function createPatientProfile(
     emergency_contact_relationship: parsed.data.emergencyContactRelationship,
   });
   if (error) return { error: "errors.generic" };
+  redirect("/patient");
+}
+
+/** Accepts a staff invitation addressed to the user's confirmed email. */
+export async function acceptInvitation(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/login");
+  const invitationId = z.guid().safeParse(formData.get("invitationId"));
+  if (!invitationId.success) return { error: "errors.invalid_input" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("accept_staff_invitation", {
+    p_invitation_id: invitationId.data,
+  });
+  if (error) return { error: errorKey(error) };
+  redirect("/dashboard");
+}
+
+/** Links the account to a record a hospital created, using a link code. */
+export async function claimRecord(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/login");
+  if (viewer.pendingPolicies.length > 0) redirect("/onboarding");
+
+  const parsed = z
+    .object({ code: z.string().trim().min(10).max(20), dateOfBirth: z.iso.date() })
+    .safeParse({ code: formData.get("code"), dateOfBirth: formData.get("claimDateOfBirth") });
+  if (!parsed.success) return { error: "errors.invalid_link_code" };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("claim_patient_record", {
+    p_code: parsed.data.code,
+    p_date_of_birth: parsed.data.dateOfBirth,
+  });
+  if (error) return { error: errorKey(error) };
+  const result = data as { ok: boolean; error?: string };
+  if (!result.ok) return { error: errorKey({ message: result.error }) };
   redirect("/patient");
 }

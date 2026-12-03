@@ -42,7 +42,9 @@ test.describe("each role lands on its own workspace and cannot reach others", ()
   test("patient sees who they share with", async ({ page }) => {
     await signIn(page, users.patient);
     await page.goto("/patient/sharing");
-    await expect(page.getByText("Inzira Demo Hospital (fictional)")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "View details: Inzira Demo Hospital (fictional)" }),
+    ).toBeVisible();
     await expect(page.getByText("Full health history")).toBeVisible();
   });
 
@@ -62,7 +64,7 @@ test.describe("each role lands on its own workspace and cannot reach others", ()
   test("unverified doctor sees no patients", async ({ page }) => {
     await signIn(page, users.unverifiedDoctor);
     await expect(page).toHaveURL(/\/doctor$/);
-    await expect(page.getByText("License verification pending")).toBeVisible();
+    await expect(page.getByText("Licence verification pending")).toBeVisible();
     await expect(page.getByText("No patients are assigned to you yet.")).toBeVisible();
   });
 
@@ -70,7 +72,8 @@ test.describe("each role lands on its own workspace and cannot reach others", ()
     await signIn(page, users.hospitalAdmin);
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByText("Inzira Demo Hospital (fictional)")).toBeVisible();
-    await expect(page.getByText("Verification pending")).toBeVisible();
+    // Dr. Mugisha's licence is waiting in the review queue.
+    await expect(page.getByRole("link", { name: "Dr. Jean-Paul Mugisha" })).toBeVisible();
 
     for (const path of ["/patient", "/doctor"]) {
       await page.goto(path);
@@ -119,7 +122,7 @@ test("new patient: register → confirm email → accept policies → create pro
   await page.getByRole("button", { name: "Accept and continue" }).click();
   await expect(page.getByRole("heading", { name: "Your health profile" })).toBeVisible();
 
-  await page.getByLabel("Date of birth").fill("1990-06-15");
+  await page.getByLabel("Date of birth", { exact: true }).fill("1990-06-15");
   await page.getByLabel("Sex assigned at birth").selectOption("female");
   await page.getByRole("button", { name: "Create my profile" }).click();
   await expect(page).toHaveURL(/\/patient$/);

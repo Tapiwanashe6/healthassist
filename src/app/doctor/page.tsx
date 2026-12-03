@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { AlertTriangle, CalendarClock, ClipboardList, FolderOpen, Users } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard, StatCard } from "@/components/layout/section-card";
 import { requireWorkspace } from "@/lib/auth/session";
+import { Button } from "@/components/ui/button";
+import { PendingInvitations } from "@/components/staff/pending-invitations";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Doctor dashboard" };
@@ -14,7 +17,7 @@ export default async function DoctorDashboard() {
   const [t, format] = await Promise.all([getTranslations("doctor"), getFormatter()]);
   const now = new Date().toISOString();
 
-  const [{ data: assignments }, { count: openCharts }] = await Promise.all([
+  const [{ data: assignments }, { count: openCharts }, { data: licences }] = await Promise.all([
     supabase
       .from("care_assignments")
       .select(
@@ -30,15 +33,57 @@ export default async function DoctorDashboard() {
       .eq("accessor_id", viewer.userId)
       .is("closed_at", null)
       .gt("expires_at", now),
+    supabase
+      .from("doctor_licence_overview")
+      .select("status")
+      .eq("doctor_id", viewer.userId)
+      .order("submitted_at", { ascending: false }),
   ]);
 
   // Patient identity is only visible where the doctor holds clinical access (RLS).
   const patients = (assignments ?? []).filter((a) => a.patient);
-  const unverified = viewer.roles.doctor_hospitals.filter((h) => !h.clinical_access);
+  // Any verified, unexpired licence grants clinical access; otherwise explain why not.
+  const statuses = (licences ?? []).map((l) => l.status);
+  const licenceState = statuses.includes("verified")
+    ? "verified"
+    : statuses.includes("pending")
+      ? "pending"
+      : (statuses[0] ?? "none"); // newest: rejected or expired
+  const licenceNotice = {
+    pending: { title: t("verificationPendingTitle"), body: t("verificationPendingBody2") },
+    rejected: { title: t("verificationRejectedTitle"), body: t("verificationRejectedBody") },
+    expired: { title: t("verificationExpiredTitle"), body: t("verificationExpiredBody") },
+    none: { title: t("licenceCardTitle"), body: t("completeProfile") },
+    verified: null,
+  }[licenceState];
+  // Licence valid, but a hospital (or membership) does not yet allow clinical access.
+  const unverified =
+    licenceState === "verified"
+      ? viewer.roles.doctor_hospitals.filter((h) => !h.clinical_access)
+      : [];
 
   return (
     <>
+      <PendingInvitations />
       <PageHeader title={t("greeting", { name: viewer.fullName })} description={t("subtitle")} />
+
+      {licenceNotice && (
+        <div
+          role="status"
+          className="border-warning/30 bg-warning-soft text-warning mb-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">{licenceNotice.title}</p>
+              <p className="text-sm">{licenceNotice.body}</p>
+            </div>
+          </div>
+          <Button asChild variant="outline" className="shrink-0">
+            <Link href="/doctor/profile">{t("completeProfileCta")}</Link>
+          </Button>
+        </div>
+      )}
 
       {unverified.map((h) => (
         <div
@@ -48,7 +93,7 @@ export default async function DoctorDashboard() {
         >
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold">{t("verificationPendingTitle")}</p>
+            <p className="font-semibold">{t("verificationHospitalTitle")}</p>
             <p className="text-sm">{t("verificationPendingBody", { hospital: h.name })}</p>
           </div>
         </div>

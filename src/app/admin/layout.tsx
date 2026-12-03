@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
+import { HospitalSwitcher } from "@/components/admin/hospital-switcher";
 import { ShellSkeleton, WorkspaceShell } from "@/components/layout/workspace-shell";
 import type { NavItem } from "@/components/layout/nav-link";
-import { requireWorkspace } from "@/lib/auth/session";
+import { getAdminContext } from "@/lib/admin/context";
 
 /** The session is read inside Suspense (cacheComponents, D16). */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -14,13 +15,27 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 }
 
 async function Shell({ children }: { children: React.ReactNode }) {
-  const viewer = await requireWorkspace("admin");
+  const { viewer, hospital, isPlatformAdmin } = await getAdminContext();
   const t = await getTranslations("nav");
   const nav: NavItem[] = [
     { href: "/admin", label: t("dashboard"), icon: "dashboard", exact: true },
   ];
+  if (hospital) {
+    nav.push(
+      { href: "/admin/patients", label: t("patients"), icon: "patients" },
+      { href: "/admin/doctors", label: t("doctors"), icon: "doctors" },
+      { href: "/admin/departments", label: t("departments"), icon: "departments" },
+      { href: "/admin/audit", label: t("audit"), icon: "audit" },
+    );
+  }
+  if (isPlatformAdmin)
+    nav.push({ href: "/admin/hospitals", label: t("hospitals"), icon: "hospitals" });
+
   return (
     <WorkspaceShell workspace="admin" viewer={viewer} nav={nav}>
+      {hospital && (
+        <HospitalSwitcher hospitals={viewer.roles.admin_hospitals} currentId={hospital.id} />
+      )}
       {children}
     </WorkspaceShell>
   );
