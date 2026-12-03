@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # Every branch, so each phase branch is verified before it is merged.
+    branches: ["**"]
 
 permissions:
   contents: read
