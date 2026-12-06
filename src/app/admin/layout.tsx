@@ -30,7 +30,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
       { href: "/admin/audit", label: t("audit"), icon: "audit" },
     );
   }
-  nav.push({ href: "/admin/emergency", label: t("emergencyReviews"), icon: "emergency" });
+  nav.push(
+    { href: "/admin/emergency", label: t("emergencyReviews"), icon: "emergency" },
+    { href: "/admin/insights", label: t("insights"), icon: "insights" },
+  );
   if (isPlatformAdmin)
     nav.push(
       { href: "/admin/data-requests", label: t("dataRequests"), icon: "dataRequests" },

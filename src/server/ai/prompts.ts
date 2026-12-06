@@ -3,7 +3,7 @@
  * pre-consultation so any report can be traced to the exact instructions.
  * Kinyarwanda use must be reviewed by a native-speaking clinician (D28).
  */
-export const PROMPT_VERSION = "intake-2026-12-07.2";
+export const PROMPT_VERSION = "intake-2026-12-11.1";
 
 const LANGUAGE = {
   en: "Converse in plain, simple English.",

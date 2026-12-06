@@ -7,10 +7,12 @@ import {
   ListChecks,
   Lock,
   NotebookPen,
+  PersonStanding,
   Pill,
   Stethoscope,
 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { BodyMarksForm } from "@/components/body/body-marks-form";
 import { EncounterNotesForm } from "@/components/clinical/encounter-notes-form";
 import { EncounterRecord } from "@/components/clinical/encounter-record";
 import { PrescriptionForm } from "@/components/clinical/prescription-form";
@@ -25,7 +27,9 @@ import { Button } from "@/components/ui/button";
 import { requestTime } from "@/lib/appointments";
 import { requireWorkspace } from "@/lib/auth/session";
 import { loadClinicalRecord, type EncounterWithItems } from "@/lib/clinical";
+import { marksFromRows } from "@/lib/body-regions";
 import { createClient } from "@/lib/supabase/server";
+import { saveEncounterBodyMarks } from "@/server/actions/messaging";
 import {
   addDiagnosis,
   amendEncounter,
@@ -205,6 +209,15 @@ export default async function EncounterPage({
     );
   }
 
+  const [tb, { data: examMarks }] = await Promise.all([
+    getTranslations("body"),
+    supabase
+      .from("body_marks")
+      .select("region, side, kind, note")
+      .eq("encounter_id", e.id)
+      .order("created_at"),
+  ]);
+
   return (
     <>
       {header}
@@ -217,6 +230,16 @@ export default async function EncounterPage({
           )}
           <SectionCard title={t("notes")} icon={NotebookPen}>
             <EncounterNotesForm key={e.id} encounterId={e.id} content={e} />
+          </SectionCard>
+          <SectionCard title={tb("doctorTitle")} icon={PersonStanding}>
+            <p className="text-muted-foreground mb-4 text-sm">{tb("doctorSubtitle")}</p>
+            <BodyMarksForm
+              key={`marks-${e.id}`}
+              action={saveEncounterBodyMarks}
+              hidden={{ encounterId: e.id }}
+              initial={marksFromRows(examMarks ?? [])}
+              submitLabel={tb("save")}
+            />
           </SectionCard>
         </div>
 

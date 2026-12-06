@@ -64,7 +64,9 @@
     "requests": "Correction requests",
     "emergencyReviews": "Emergency reviews",
     "dataRequests": "Data requests",
-    "privacy": "My data"
+    "privacy": "My data",
+    "messages": "Messages",
+    "insights": "Insights"
   },
   "provenance": {
     "patient_reported": "Patient-reported",
@@ -599,7 +601,15 @@
     "hospital_not_holding_records": "Choose a hospital where you are registered.",
     "data_request_not_found": "This request could not be found, or you cannot answer it.",
     "data_request_closed": "This request has already been answered.",
-    "data_request_response_required": "Write an answer for the patient. Refusing erasure or objection must state the legal reason (at least 20 characters)."
+    "data_request_response_required": "Write an answer for the patient. Refusing erasure or objection must state the legal reason (at least 20 characters).",
+    "no_care_team_here": "You can message only a hospital that is caring for you (an appointment or an assigned doctor).",
+    "message_subject_required": "Give your message a short subject (3 to 120 characters).",
+    "message_length": "Write a message of up to 4,000 characters.",
+    "message_limit_reached": "You have sent 20 messages in the last 24 hours. If it is urgent, get urgent care now.",
+    "conversation_not_found": "This conversation could not be found.",
+    "conversation_closed": "This conversation is closed. Start a new one if you need to.",
+    "invalid_body_marks": "Some of the marked places could not be saved. Please check them.",
+    "body_marks_locked": "These marks can no longer be changed."
   },
   "licence": {
     "status": {
@@ -1011,7 +1021,8 @@
     "provenance": "Shared {date} · version {version} · model {model} · prompt {prompt}",
     "noAccessTitle": "This summary isn't available",
     "backToSchedule": "Back to schedule",
-    "inTheirWords": "Patient's words: “{quote}”"
+    "inTheirWords": "Patient's words: “{quote}”",
+    "bodyMarksTitle": "Where the patient marked symptoms"
   },
   "clinical": {
     "myRecordTitle": "My health record",
@@ -1356,7 +1367,11 @@
       "emergency_reviewed": "An emergency access was reviewed: {outcome}",
       "data_request_received": "New data-protection request ({kind})",
       "data_request_answered": "Your {kind} request was answered: {status}",
-      "other": "Update"
+      "other": "Update",
+      "message_received": "New message from {hospital}",
+      "message_received_team": "New message from a patient at {hospital}",
+      "message_urgent": "Urgent: a patient's message at {hospital} may describe an emergency",
+      "message_closed": "A conversation with {hospital} was closed"
     }
   },
   "emergency": {
@@ -1464,5 +1479,144 @@
     "answered": "Answer sent.",
     "openChart": "Open chart",
     "caseRef": "Case {ref}"
+  },
+  "messages": {
+    "title": "Messages",
+    "patientSubtitle": "Write to the care team at a hospital that is looking after you. Replies come from your doctors there.",
+    "doctorSubtitle": "Messages from patients in your care. Your colleagues caring for the same patient see them too.",
+    "notEmergency": "Messages are not for emergencies and may not be read straight away.",
+    "newTitle": "New message",
+    "hospital": "To",
+    "subject": "Subject",
+    "body": "Your message",
+    "start": "Send message",
+    "noHospitals": "You can message a hospital once it is caring for you: after you book an appointment or a doctor there is assigned to you.",
+    "listTitle": "Conversations",
+    "empty": "No conversations yet.",
+    "open": "Open",
+    "closedStatus": "Closed",
+    "urgent": "Urgent",
+    "awaitingReply": "Awaiting reply",
+    "replied": "Replied",
+    "lastMessage": "Last message {date}",
+    "with": "{patient} · {hospital}",
+    "you": "You",
+    "careTeam": "{name} (care team)",
+    "patientSays": "{name}",
+    "reply": "Reply",
+    "send": "Send",
+    "sent": "Message sent.",
+    "closeTitle": "Close this conversation",
+    "closeNote": "Note for the patient (optional)",
+    "close": "Close conversation",
+    "closed": "Conversation closed.",
+    "closedNotice": "Closed {date}{note}",
+    "urgentTitle": "This may need urgent care",
+    "urgentBody": "Your message mentioned something that can be serious. Do not wait for a reply.",
+    "urgentTeam": "The red-flag screen matched a patient message in this conversation. Contact the patient or arrange urgent care.",
+    "flagged": "Matched the red-flag screen",
+    "openChart": "Open chart",
+    "back": "All conversations"
+  },
+  "body": {
+    "title": "Where is it?",
+    "subtitle": "Mark where you feel it on the body. This helps your doctor; it is not a diagnosis.",
+    "doctorTitle": "Examination: body marks",
+    "doctorSubtitle": "Mark the examination findings by place. Saved with this visit and shown to the patient once signed.",
+    "hint": "Tick each place, then choose what it is. You can also click the figure.",
+    "front": "Front",
+    "back": "Back",
+    "withSide": "{side} {region}",
+    "marksTitle": "Marked on the body",
+    "kindFor": "What is it: {place}",
+    "noteFor": "Note: {place}",
+    "notePlaceholder": "Optional note",
+    "save": "Save marks",
+    "saved": "Marks saved.",
+    "sides": {
+      "left": "Left",
+      "right": "Right"
+    },
+    "kinds": {
+      "pain": "Pain",
+      "swelling": "Swelling",
+      "rash": "Rash",
+      "injury": "Injury",
+      "other": "Other"
+    },
+    "groups": {
+      "headNeck": "Head and neck",
+      "trunk": "Chest, belly, shoulders and hips",
+      "arms": "Arms",
+      "legs": "Legs",
+      "back": "Back of the body"
+    },
+    "regions": {
+      "head": "Head",
+      "face": "Face",
+      "eye": "eye",
+      "ear": "ear",
+      "neck": "Neck",
+      "shoulder": "shoulder",
+      "chest": "Chest",
+      "upper_abdomen": "Upper belly",
+      "lower_abdomen": "Lower belly",
+      "groin": "Groin",
+      "upper_arm": "upper arm",
+      "elbow": "elbow",
+      "forearm": "forearm",
+      "hand": "hand",
+      "hip": "hip",
+      "thigh": "thigh",
+      "knee": "knee",
+      "lower_leg": "lower leg (shin)",
+      "foot": "foot",
+      "back_of_head": "Back of the head",
+      "back_of_neck": "Back of the neck",
+      "upper_back": "Upper back",
+      "lower_back": "Lower back",
+      "buttocks": "Buttocks",
+      "back_of_thigh": "back of thigh",
+      "calf": "calf",
+      "heel": "heel"
+    }
+  },
+  "insights": {
+    "title": "Insights",
+    "subtitle": "Operational figures for {scope}, never clinical content. Any count from 1 to 4 is shown as “fewer than 5” so nobody can be singled out.",
+    "allHospitals": "all hospitals",
+    "weeks": "Last {count} weeks",
+    "fewerThan5": "fewer than 5",
+    "notEnough": "not enough data",
+    "series": {
+      "appointments": "Appointments per week",
+      "no_shows": "Missed appointments per week",
+      "emergency_accesses": "Emergency accesses per week"
+    },
+    "totals": {
+      "no_show_rate": "Missed appointments",
+      "median_hours_to_schedule": "Median time to schedule a request",
+      "pre_consultation_share_rate": "Pre-consultations shared",
+      "emergency_unjustified": "Emergency accesses judged not justified",
+      "data_requests_on_time_rate": "Data requests answered on time",
+      "conversations_awaiting_reply": "Conversations awaiting a reply"
+    },
+    "units": {
+      "percent": "{value}%",
+      "hours": "{value} h",
+      "count": "{value}"
+    },
+    "weekOf": "Week of",
+    "value": "Value",
+    "chartTable": "Figures for: {title}",
+    "totalsTitle": "Over the period",
+    "workloadTitle": "Your workload",
+    "workload": {
+      "appointments_next_7_days": "Appointments in the next 7 days",
+      "draft_visits": "Visit records to finish",
+      "results_to_review": "Results to review",
+      "conversations_awaiting_reply": "Messages awaiting a reply",
+      "correction_requests_open": "Correction requests to answer"
+    }
   }
 }

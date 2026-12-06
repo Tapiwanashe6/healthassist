@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BadgeCheck,
+  BarChart3,
   Building2,
   CalendarDays,
   ClipboardList,
@@ -14,6 +15,7 @@ import {
   Layers,
   LayoutDashboard,
   LockKeyhole,
+  MessagesSquare,
   Scale,
   ShieldCheck,
   Siren,
@@ -42,6 +44,8 @@ const icons = {
   requests: FilePen,
   privacy: LockKeyhole,
   dataRequests: Scale,
+  messages: MessagesSquare,
+  insights: BarChart3,
 } as const;
 
 export type NavIcon = keyof typeof icons;

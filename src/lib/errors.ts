@@ -141,6 +141,14 @@ const KNOWN = new Set([
   "data_request_not_found",
   "data_request_closed",
   "data_request_response_required",
+  "no_care_team_here",
+  "message_subject_required",
+  "message_length",
+  "message_limit_reached",
+  "conversation_not_found",
+  "conversation_closed",
+  "invalid_body_marks",
+  "body_marks_locked",
 ]);
 
 export function errorKey(error: { message?: string; code?: string } | null | undefined): string {

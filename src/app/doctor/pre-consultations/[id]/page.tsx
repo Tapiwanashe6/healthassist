@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, FileText, Lock } from "lucide-react";
+import { AlertTriangle, FileText, Lock, PersonStanding } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { BodyMarksView } from "@/components/body/body-marks-view";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/layout/section-card";
@@ -9,6 +10,7 @@ import { ReportView } from "@/components/pre-consultation/report-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireWorkspace } from "@/lib/auth/session";
+import { marksFromRows, type MarkKind } from "@/lib/body-regions";
 import { parseReport } from "@/lib/pre-consultation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,6 +32,13 @@ type SharedReport = {
     code: string;
     detail: string | null;
     created_at: string;
+  }[];
+  /** D48: where the patient marked symptoms (patient-reported). */
+  body_marks?: {
+    region: string;
+    side: "left" | "right" | "both" | null;
+    kind: MarkKind;
+    note: string | null;
   }[];
 };
 
@@ -140,6 +149,15 @@ export default async function DoctorPreConsultationPage({
             })}
           </p>
         </SectionCard>
+
+        {(shared.body_marks?.length ?? 0) > 0 && (
+          <SectionCard title={t("bodyMarksTitle")} icon={PersonStanding}>
+            <BodyMarksView
+              marks={marksFromRows(shared.body_marks ?? [])}
+              source="patient_reported"
+            />
+          </SectionCard>
+        )}
       </div>
     </>
   );

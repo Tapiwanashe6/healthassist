@@ -12,6 +12,7 @@ import {
   DoctorAppointmentList,
   type DoctorAppointment,
 } from "@/components/appointments/doctor-appointment-list";
+import { WorkloadCard } from "@/components/insights/workload-card";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard, StatCard } from "@/components/layout/section-card";
@@ -147,6 +148,8 @@ export default async function DoctorDashboard() {
         <StatCard label={t("statPendingReports")} value={reports.length} icon={ClipboardList} />
         <StatCard label={t("statOpenCharts")} value={openCharts ?? 0} icon={FolderOpen} />
       </div>
+
+      <WorkloadCard />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard

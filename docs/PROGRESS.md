@@ -293,6 +293,43 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - Notifications are in-app only: no email or SMS (D42).
 - Success messages disappear with their form when the item moves (answered requests, "mark all read"); tests check the resulting state.
 
+## Phase 7b · Messaging, body diagram & insights — complete (2026-12-06); D46–D50 approved
+
+### Built
+
+| Area       | What exists                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database   | `conversations`, `messages` (append-only, sender name stored by the database), `body_marks`; `start_conversation`, `send_message`, `close_conversation`, `record_conversation_view`, `set_pre_consultation_body_marks`, `set_encounter_body_marks`; `get_operational_metrics`, `get_my_workload`; the shared summary includes body marks; audit triggers on all three tables |
+| Security   | SELECT-only RLS; care-team check for every read and write; administrators cannot read messages or marks; message text never audited; payload check allows `conversation_id`; patients see visit marks only once signed; figures suppressed from 1 to 4 in the database                                                                                                       |
+| Patient UI | "Messages" (start, reply, status, permanent not-for-emergencies notice from the jurisdiction's guidance, urgent advice on a red-flag match); "Where is it?" body diagram in the pre-consultation                                                                                                                                                                             |
+| Doctor UI  | "Messages" (urgent first, reply, close with a note, link to chart); body marks on the shared summary; "Examination: body marks" on draft visits and in the signed record; workload card on the dashboard                                                                                                                                                                     |
+| Admin UI   | "Insights": weekly SVG charts with data tables and totals for the period, "fewer than 5" for small counts; for the platform admin, all hospitals                                                                                                                                                                                                                             |
+| AI         | Body marks passed to the summary model as context only; prompt version `intake-2026-12-11.1`                                                                                                                                                                                                                                                                                 |
+
+### Verified
+
+| Suite                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pgTAP: 74 new. Message access (patient, care team, other hospital, unverified doctor, admins none), no client writes, care relationship required, length and 20-a-day limits, red-flag marking (patients only, never unset), closing, audit without text, notifications; body-mark region and side rules, locking, sources, draft visibility; metric access, totals and suppression; posture. 617 in all. |
+| Vitest: the region list matches the database exactly; every region has a label; mirrored sides; form parsing refuses unknown places and kinds; "both" sides; text for the model; message notification links (uuid only). 94 in all.                                                                                                                                                                       |
+| Playwright: a patient writes, the doctor replies, the patient is notified; a red-flag message shows urgent advice, the team sees "Urgent" and closes it with a note; body marks reach the doctor with the summary; the doctor marks an examination; insights with suppression; doctor workload; axe and CSP checks on the new pages. 42 in all, run twice.                                                |
+| Prettier, ESLint, TypeScript, DB lint, generated types unchanged, production build                                                                                                                                                                                                                                                                                                                        |
+
+### Exit criteria (ARCHITECTURE §12.8)
+
+- [x] (a) Database tests for messaging, red flags, limits, administrator exclusion, body marks, metrics and suppression, and the RLS posture
+- [x] (b) End-to-end: messaging with notification; urgent advice; body marks to the doctor; examination marks; insights with suppression; accessibility on the new pages
+- [ ] CI on GitHub passes for `phase-7b-messaging-insights`
+
+### Known limitations and things to review
+
+- Notifications are still in-app only (D42); a patient who does not sign in will not see a reply.
+- No attachments in messages (D46). No read receipts and no typing indicator.
+- Messages are kept with no retention rule yet (O1 in SECURITY_REVIEW.md).
+- Time to schedule is measured from the audit log of patient-requested appointments that staff gave a time. It is empty until there are some.
+- The body figure is deliberately simple artwork. Clinical and patient review of the region names (and a Kinyarwanda translation) is still to come.
+- A visit correction (amendment) starts with no examination marks; the earlier version keeps its own.
+
 ## Next
 
 1. ~~Approve D18–D22~~ — approved; D23 added.
@@ -302,7 +339,8 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 5. ~~Phase 5 (doctor workspace)~~ — built on `phase-5-doctor-workspace`; D31–D35 approved 2026-12-06.
 6. ~~Phase 6 (longitudinal record)~~ — built on `phase-6-longitudinal-record`; D36–D40 approved 2026-12-06.
 7. ~~Phase 7a (safety & patient rights)~~ — built on `phase-7a-safety-rights`; D41–D45 approved 2026-12-06.
-8. Phase 7b (messaging, body diagram, analytics): present the plan for review before coding. Carry over: the open items in SECURITY_REVIEW.md §4, including virus scanning (D38) and pharmacist review of the allergy drug-class list (D35).
+8. ~~Phase 7b (messaging, body diagram, analytics)~~ — built on `phase-7b-messaging-insights`; D46–D50 approved 2026-12-06.
+9. Next: the open items in SECURITY_REVIEW.md §4 before any real data (legal review, virus scanning D38, MFA, idle timeout, penetration test, pharmacist review D35); then email/SMS notifications and FHIR integration, to be planned.
 
 ## Open questions for the product owner
 

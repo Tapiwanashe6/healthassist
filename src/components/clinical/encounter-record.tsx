@@ -1,6 +1,9 @@
 import { AlertTriangle } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { BodyMarksView } from "@/components/body/body-marks-view";
 import { SourceBadge } from "@/components/provenance/source-badge";
+import { marksFromRows } from "@/lib/body-regions";
+import { createClient } from "@/lib/supabase/server";
 import type { EncounterWithItems } from "@/lib/clinical";
 
 const SECTIONS = [
@@ -26,7 +29,17 @@ export async function EncounterRecord({
   audience: "patient" | "doctor";
   showPrevious?: boolean;
 }) {
-  const [t, format] = await Promise.all([getTranslations("clinical"), getFormatter()]);
+  const supabase = await createClient();
+  const [t, format, { data: marks }] = await Promise.all([
+    getTranslations("clinical"),
+    getFormatter(),
+    // D48: examination marks (RLS: visible wherever the visit is).
+    supabase
+      .from("body_marks")
+      .select("region, side, kind, note")
+      .eq("encounter_id", e.id)
+      .order("created_at"),
+  ]);
   const visitDate = (e.previous.at(-1) ?? e).started_at;
 
   const summary = e.patient_summary && (
@@ -89,6 +102,14 @@ export async function EncounterRecord({
           {notes}
           {summary}
         </>
+      )}
+
+      {marks && marks.length > 0 && (
+        <BodyMarksView
+          marks={marksFromRows(marks)}
+          source="clinician_verified"
+          compact={!showPrevious}
+        />
       )}
 
       {e.diagnoses.length > 0 && (

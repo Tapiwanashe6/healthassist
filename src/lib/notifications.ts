@@ -100,6 +100,20 @@ export function describeNotification(
         kind,
         href: kind === "correction" ? "/doctor/requests" : "/admin/data-requests",
       };
+    case "message.received":
+    case "message.urgent":
+    case "message.closed": {
+      const conversation = str(payload, "conversation_id", UUID);
+      const base = workspace === "doctor" ? "/doctor/messages" : "/patient/messages";
+      return {
+        key:
+          type === "message.received" && workspace === "doctor"
+            ? "message_received_team"
+            : type.replace(".", "_"),
+        hospital,
+        href: conversation ? `${base}/${conversation}` : base,
+      };
+    }
     case "data_request.answered":
       return { key: "data_request_answered", kind, status, href: "/patient/privacy" };
     default:

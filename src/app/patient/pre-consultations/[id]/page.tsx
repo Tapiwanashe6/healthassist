@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Bot, FileText, Info } from "lucide-react";
+import { AlertTriangle, Bot, FileText, Info, PersonStanding } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { BodyMarksForm } from "@/components/body/body-marks-form";
+import { BodyMarksView } from "@/components/body/body-marks-view";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/layout/section-card";
@@ -9,7 +11,9 @@ import { ChatComposer } from "@/components/pre-consultation/chat-composer";
 import { MessageBubble } from "@/components/pre-consultation/message-bubble";
 import { Button } from "@/components/ui/button";
 import { requireWorkspace } from "@/lib/auth/session";
+import { marksFromRows } from "@/lib/body-regions";
 import { createClient } from "@/lib/supabase/server";
+import { savePreConsultationBodyMarks } from "@/server/actions/messaging";
 import {
   generatePreConsultationReport,
   retryPreConsultationReply,
@@ -31,19 +35,30 @@ export default async function PreConsultationChatPage({
   const [t, format] = await Promise.all([getTranslations("preConsultation"), getFormatter()]);
 
   // RLS: a patient reads only their own pre-consultations and messages.
-  const [{ data: pc }, { data: messages }, { data: appointments }] = await Promise.all([
-    supabase
-      .from("pre_consultations")
-      .select("id, appointment_id, status, locale, patient_turns, report_generations, intake_state")
-      .eq("id", id)
-      .maybeSingle(),
-    supabase
-      .from("pre_consultation_messages")
-      .select("id, role, content")
-      .eq("pre_consultation_id", id)
-      .order("id", { ascending: true }),
-    supabase.rpc("get_my_appointments"),
-  ]);
+  const [{ data: pc }, { data: messages }, { data: appointments }, { data: marks }] =
+    await Promise.all([
+      supabase
+        .from("pre_consultations")
+        .select(
+          "id, appointment_id, status, locale, patient_turns, report_generations, intake_state",
+        )
+        .eq("id", id)
+        .maybeSingle(),
+      supabase
+        .from("pre_consultation_messages")
+        .select("id, role, content")
+        .eq("pre_consultation_id", id)
+        .order("id", { ascending: true }),
+      supabase.rpc("get_my_appointments"),
+      supabase
+        .from("body_marks")
+        .select("region, side, kind, note")
+        .eq("pre_consultation_id", id)
+        .order("created_at"),
+    ]);
+  const bodyMarks = marksFromRows(marks ?? []);
+  const marksLocked = pc?.status === "shared" || pc?.status === "abandoned";
+  const tb = await getTranslations("body");
   if (!pc || !messages) notFound();
   const appt = appointments?.find((a) => a.id === pc.appointment_id);
 
@@ -137,6 +152,24 @@ export default async function PreConsultationChatPage({
             <p className="text-muted-foreground mt-6 border-t pt-6 text-sm">{t("closed")}</p>
           )}
         </SectionCard>
+
+        {(!marksLocked || bodyMarks.length > 0) && (
+          <SectionCard title={tb("title")} icon={PersonStanding}>
+            {marksLocked ? (
+              <BodyMarksView marks={bodyMarks} source="patient_reported" />
+            ) : (
+              <>
+                <p className="text-muted-foreground mb-4 text-sm">{tb("subtitle")}</p>
+                <BodyMarksForm
+                  action={savePreConsultationBodyMarks}
+                  hidden={{ preConsultationId: id }}
+                  initial={bodyMarks}
+                  submitLabel={tb("save")}
+                />
+              </>
+            )}
+          </SectionCard>
+        )}
 
         {canGenerate && (
           <SectionCard title={t("prepareSummary")} icon={FileText}>

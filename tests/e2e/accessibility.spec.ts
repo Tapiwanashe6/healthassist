@@ -44,6 +44,7 @@ test("patient workspace", async ({ page }) => {
     "/patient/sharing/new",
     "/patient/privacy",
     "/patient/notifications",
+    "/patient/messages",
   ]);
 });
 
@@ -57,6 +58,7 @@ test("doctor workspace", async ({ page }) => {
     "/doctor/emergency",
     "/doctor/profile",
     "/doctor/notifications",
+    "/doctor/messages",
   ]);
 });
 
@@ -69,13 +71,34 @@ test("hospital administration", async ({ page }) => {
     "/admin/appointments",
     "/admin/emergency",
     "/admin/audit",
+    "/admin/insights",
   ]);
 });
 
 test("platform administration and licence verification", async ({ page }) => {
   await signIn(page, users.platformAdmin);
-  await check(page, ["/admin", "/admin/data-requests", "/admin/hospitals", "/admin/emergency"]);
+  await check(page, [
+    "/admin",
+    "/admin/data-requests",
+    "/admin/hospitals",
+    "/admin/emergency",
+    "/admin/insights",
+  ]);
   await page.context().clearCookies();
   await signIn(page, users.licenceOfficer);
   await check(page, ["/verification", "/verification/notifications"]);
+});
+
+test("a conversation, from both sides (Phase 7b)", async ({ page }) => {
+  await signIn(page, users.patient);
+  await page.goto("/patient/messages");
+  await page.getByLabel("Subject").fill(`Accessibility check ${Date.now()}`);
+  await page.getByLabel("Your message").fill("A question for the team (fictional).");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page).toHaveURL(/\/patient\/messages\/[0-9a-f-]{36}$/);
+  const id = page.url().split("/").at(-1)!;
+  await check(page, [`/patient/messages/${id}`]);
+  await page.context().clearCookies();
+  await signIn(page, users.doctor);
+  await check(page, [`/doctor/messages/${id}`]);
 });
