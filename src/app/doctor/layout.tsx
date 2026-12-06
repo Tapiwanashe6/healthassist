@@ -19,6 +19,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const nav: NavItem[] = [
     { href: "/doctor", label: t("dashboard"), icon: "dashboard", exact: true },
     { href: "/doctor/appointments", label: t("schedule"), icon: "appointments" },
+    { href: "/doctor/patients", label: t("patients"), icon: "patients" },
     { href: "/doctor/profile", label: t("profile"), icon: "profile" },
   ];
   return (

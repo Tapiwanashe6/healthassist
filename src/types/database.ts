@@ -65,6 +65,89 @@ export type Database = {
           },
         ];
       };
+      allergies: {
+        Row: {
+          created_at: string;
+          encounter_id: string | null;
+          hospital_id: string;
+          id: string;
+          patient_id: string;
+          reaction: string | null;
+          recorded_by: string;
+          reported_allergy_id: string | null;
+          severity: Database["public"]["Enums"]["symptom_severity"];
+          substance: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          encounter_id?: string | null;
+          hospital_id: string;
+          id?: string;
+          patient_id: string;
+          reaction?: string | null;
+          recorded_by: string;
+          reported_allergy_id?: string | null;
+          severity?: Database["public"]["Enums"]["symptom_severity"];
+          substance: string;
+        };
+        Update: {
+          created_at?: string;
+          encounter_id?: string | null;
+          hospital_id?: string;
+          id?: string;
+          patient_id?: string;
+          reaction?: string | null;
+          recorded_by?: string;
+          reported_allergy_id?: string | null;
+          severity?: Database["public"]["Enums"]["symptom_severity"];
+          substance?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "allergies_encounter_id_fkey";
+            columns: ["encounter_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "allergies_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "allergies_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "allergies_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "clinician_directory";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "allergies_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "doctor_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "allergies_reported_allergy_id_fkey";
+            columns: ["reported_allergy_id"];
+            isOneToOne: false;
+            referencedRelation: "reported_allergies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments: {
         Row: {
           cancellation_reason: string | null;
@@ -397,6 +480,75 @@ export type Database = {
           },
         ];
       };
+      diagnoses: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          description: string;
+          encounter_id: string;
+          hospital_id: string;
+          icd10_code: string | null;
+          id: string;
+          notes: string | null;
+          patient_id: string;
+          status: Database["public"]["Enums"]["diagnosis_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          description: string;
+          encounter_id: string;
+          hospital_id: string;
+          icd10_code?: string | null;
+          id?: string;
+          notes?: string | null;
+          patient_id: string;
+          status?: Database["public"]["Enums"]["diagnosis_status"];
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          encounter_id?: string;
+          hospital_id?: string;
+          icd10_code?: string | null;
+          id?: string;
+          notes?: string | null;
+          patient_id?: string;
+          status?: Database["public"]["Enums"]["diagnosis_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "diagnoses_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "diagnoses_encounter_id_fkey";
+            columns: ["encounter_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "diagnoses_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "diagnoses_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       doctor_licences: {
         Row: {
           authority_id: string | null;
@@ -701,6 +853,129 @@ export type Database = {
             columns: ["verified_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      encounters: {
+        Row: {
+          amendment_reason: string | null;
+          amends_id: string | null;
+          appointment_id: string | null;
+          assessment: string | null;
+          created_at: string;
+          doctor_id: string;
+          examination: string | null;
+          follow_up: string | null;
+          history: string | null;
+          hospital_id: string;
+          id: string;
+          patient_id: string;
+          patient_summary: string | null;
+          plan: string | null;
+          pre_consultation_id: string | null;
+          reason_for_visit: string | null;
+          report_reviewed_at: string | null;
+          signed_at: string | null;
+          started_at: string;
+          status: Database["public"]["Enums"]["encounter_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amendment_reason?: string | null;
+          amends_id?: string | null;
+          appointment_id?: string | null;
+          assessment?: string | null;
+          created_at?: string;
+          doctor_id: string;
+          examination?: string | null;
+          follow_up?: string | null;
+          history?: string | null;
+          hospital_id: string;
+          id?: string;
+          patient_id: string;
+          patient_summary?: string | null;
+          plan?: string | null;
+          pre_consultation_id?: string | null;
+          reason_for_visit?: string | null;
+          report_reviewed_at?: string | null;
+          signed_at?: string | null;
+          started_at?: string;
+          status?: Database["public"]["Enums"]["encounter_status"];
+          updated_at?: string;
+        };
+        Update: {
+          amendment_reason?: string | null;
+          amends_id?: string | null;
+          appointment_id?: string | null;
+          assessment?: string | null;
+          created_at?: string;
+          doctor_id?: string;
+          examination?: string | null;
+          follow_up?: string | null;
+          history?: string | null;
+          hospital_id?: string;
+          id?: string;
+          patient_id?: string;
+          patient_summary?: string | null;
+          plan?: string | null;
+          pre_consultation_id?: string | null;
+          reason_for_visit?: string | null;
+          report_reviewed_at?: string | null;
+          signed_at?: string | null;
+          started_at?: string;
+          status?: Database["public"]["Enums"]["encounter_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "encounters_amends_id_fkey";
+            columns: ["amends_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "encounters_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "encounters_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "clinician_directory";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "encounters_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctor_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "encounters_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "encounters_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "encounters_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
             referencedColumns: ["id"];
           },
         ];
@@ -1574,6 +1849,90 @@ export type Database = {
           },
         ];
       };
+      prescriptions: {
+        Row: {
+          allergy_acknowledged: boolean;
+          allergy_matches: string[];
+          created_at: string;
+          created_by: string;
+          duration: string | null;
+          encounter_id: string;
+          frequency: string;
+          hospital_id: string;
+          id: string;
+          instructions: string | null;
+          medicine: string;
+          patient_id: string;
+          quantity: string | null;
+          route: string;
+          strength: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          allergy_acknowledged?: boolean;
+          allergy_matches?: string[];
+          created_at?: string;
+          created_by: string;
+          duration?: string | null;
+          encounter_id: string;
+          frequency: string;
+          hospital_id: string;
+          id?: string;
+          instructions?: string | null;
+          medicine: string;
+          patient_id: string;
+          quantity?: string | null;
+          route: string;
+          strength?: string | null;
+        };
+        Update: {
+          allergy_acknowledged?: boolean;
+          allergy_matches?: string[];
+          created_at?: string;
+          created_by?: string;
+          duration?: string | null;
+          encounter_id?: string;
+          frequency?: string;
+          hospital_id?: string;
+          id?: string;
+          instructions?: string | null;
+          medicine?: string;
+          patient_id?: string;
+          quantity?: string | null;
+          route?: string;
+          strength?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "prescriptions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_encounter_id_fkey";
+            columns: ["encounter_id"];
+            isOneToOne: false;
+            referencedRelation: "encounters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -2301,6 +2660,16 @@ export type Database = {
     Functions: {
       accept_ai_processing: { Args: Record<PropertyKey, never>; Returns: string };
       accept_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
+      add_diagnosis: {
+        Args: {
+          p_description: string;
+          p_encounter_id: string;
+          p_icd10_code?: string;
+          p_notes?: string;
+          p_status?: Database["public"]["Enums"]["diagnosis_status"];
+        };
+        Returns: string;
+      };
       add_doctor_schedule: {
         Args: {
           p_department_id?: string;
@@ -2314,6 +2683,20 @@ export type Database = {
           p_weekdays: number[];
         };
         Returns: string[];
+      };
+      add_prescription: {
+        Args: {
+          p_allergy_acknowledged?: boolean;
+          p_duration?: string;
+          p_encounter_id: string;
+          p_frequency: string;
+          p_instructions?: string;
+          p_medicine: string;
+          p_quantity?: string;
+          p_route: string;
+          p_strength?: string;
+        };
+        Returns: string;
       };
       ai_record_turn: {
         Args: {
@@ -2358,6 +2741,7 @@ export type Database = {
         Returns: number;
       };
       ai_usage_today_micro_usd: { Args: Record<PropertyKey, never>; Returns: number };
+      amend_encounter: { Args: { p_encounter_id: string; p_reason: string }; Returns: string };
       append_patient_message: {
         Args: { p_content: string; p_pre_consultation_id: string };
         Returns: number;
@@ -2410,6 +2794,7 @@ export type Database = {
         };
         Returns: string;
       };
+      discard_encounter_draft: { Args: { p_encounter_id: string }; Returns: undefined };
       end_doctor_schedule: { Args: { p_schedule_id: string }; Returns: undefined };
       get_available_slots: {
         Args: {
@@ -2566,7 +2951,23 @@ export type Database = {
           status: Database["public"]["Enums"]["consent_status"];
         }[];
       };
+      get_patient_shared_reports: {
+        Args: { p_patient_id: string };
+        Returns: {
+          appointment_id: string;
+          appointment_starts_at: string;
+          pre_consultation_id: string;
+          shared_at: string;
+        }[];
+      };
       get_pre_consultation_report: { Args: { p_pre_consultation_id: string }; Returns: Json };
+      get_record_authors: {
+        Args: { p_ids: string[] };
+        Returns: {
+          full_name: string;
+          id: string;
+        }[];
+      };
       get_sharing_recipients: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2596,6 +2997,7 @@ export type Database = {
         Args: { p_hospital_id: string; p_patient_id: string };
         Returns: string;
       };
+      mark_pre_consultation_reviewed: { Args: { p_encounter_id: string }; Returns: undefined };
       open_patient_chart: {
         Args: {
           p_emergency?: boolean;
@@ -2616,6 +3018,18 @@ export type Database = {
           record_count: number;
           resource_type: Database["public"]["Enums"]["record_resource_type"];
         }[];
+      };
+      record_allergy: {
+        Args: {
+          p_encounter_id?: string;
+          p_hospital_id: string;
+          p_patient_id: string;
+          p_reaction?: string;
+          p_reported_allergy_id?: string;
+          p_severity?: Database["public"]["Enums"]["symptom_severity"];
+          p_substance: string;
+        };
+        Returns: string;
       };
       register_existing_patient: {
         Args: {
@@ -2639,6 +3053,10 @@ export type Database = {
           p_sex_at_birth: Database["public"]["Enums"]["sex_at_birth"];
         };
         Returns: string;
+      };
+      remove_encounter_item: {
+        Args: { p_encounter_id: string; p_item_id: string; p_kind: string };
+        Returns: undefined;
       };
       request_appointment: {
         Args: {
@@ -2670,6 +3088,19 @@ export type Database = {
         Returns: undefined;
       };
       revoke_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
+      save_encounter_draft: {
+        Args: {
+          p_assessment: string;
+          p_encounter_id: string;
+          p_examination: string;
+          p_follow_up: string;
+          p_history: string;
+          p_patient_summary: string;
+          p_plan: string;
+          p_reason_for_visit: string;
+        };
+        Returns: undefined;
+      };
       save_report_edit: {
         Args: { p_content: Json; p_pre_consultation_id: string };
         Returns: number;
@@ -2695,6 +3126,11 @@ export type Database = {
       };
       share_pre_consultation_report: {
         Args: { p_policy_id: string; p_pre_consultation_id: string };
+        Returns: string;
+      };
+      sign_encounter: { Args: { p_encounter_id: string }; Returns: undefined };
+      start_encounter: {
+        Args: { p_appointment_id?: string; p_hospital_id: string; p_patient_id: string };
         Returns: string;
       };
       start_pre_consultation: {
@@ -2736,7 +3172,9 @@ export type Database = {
       consent_scope: "full_history" | "selected";
       consent_status: "active" | "revoked";
       day_period: "morning" | "afternoon" | "any";
+      diagnosis_status: "provisional" | "confirmed" | "ruled_out";
       emergency_review_outcome: "justified" | "unjustified" | "needs_follow_up";
+      encounter_status: "draft" | "signed" | "superseded" | "discarded";
       hospital_status: "pending" | "active" | "suspended";
       invitation_status: "pending" | "accepted" | "revoked";
       licence_review_decision: "verified" | "rejected";
@@ -2892,7 +3330,9 @@ export const Constants = {
       consent_scope: ["full_history", "selected"],
       consent_status: ["active", "revoked"],
       day_period: ["morning", "afternoon", "any"],
+      diagnosis_status: ["provisional", "confirmed", "ruled_out"],
       emergency_review_outcome: ["justified", "unjustified", "needs_follow_up"],
+      encounter_status: ["draft", "signed", "superseded", "discarded"],
       hospital_status: ["pending", "active", "suspended"],
       invitation_status: ["pending", "accepted", "revoked"],
       licence_review_decision: ["verified", "rejected"],

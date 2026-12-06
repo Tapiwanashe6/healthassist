@@ -152,8 +152,10 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
 select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
   '42501', 'no_access', 'the doctor cannot read a report that has not been shared');
-select throws_ok(format('select public.open_patient_chart(%L, %L)', :diane, :hospital),
-  '42501', 'no_access_basis', 'without consent the doctor cannot open the chart');
+select public.open_patient_chart(:diane::uuid, :hospital::uuid) as own_session \gset
+select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
+  '42501', 'no_access', 'an own-hospital chart session (D31) does not show an unshared report');
+select public.close_patient_chart(:'own_session'::uuid);
 
 -- ---------------------------------------------------------------------------
 -- Sharing creates a report_share consent for this report only

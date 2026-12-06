@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, ClipboardList, FolderOpen, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarClock,
+  ClipboardList,
+  FilePen,
+  FolderOpen,
+  Users,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import {
   DoctorAppointmentList,
@@ -22,33 +29,46 @@ export default async function DoctorDashboard() {
   const [t, format] = await Promise.all([getTranslations("doctor"), getFormatter()]);
   const now = new Date().toISOString();
 
-  const [{ data: assignments }, { count: openCharts }, { data: licences }, { data: schedule }] =
-    await Promise.all([
-      supabase
-        .from("care_assignments")
-        .select(
-          "id, starts_at, hospital_id, patient:patient_profiles!care_assignments_patient_id_fkey(id, full_name, date_of_birth)",
-        )
-        .eq("doctor_id", viewer.userId)
-        .lte("starts_at", now)
-        .or(`ends_at.is.null,ends_at.gt.${now}`)
-        .order("starts_at", { ascending: false }),
-      supabase
-        .from("record_access_sessions")
-        .select("id", { count: "exact", head: true })
-        .eq("accessor_id", viewer.userId)
-        .is("closed_at", null)
-        .gt("expires_at", now),
-      supabase
-        .from("doctor_licence_overview")
-        .select("status")
-        .eq("doctor_id", viewer.userId)
-        .order("submitted_at", { ascending: false }),
-      supabase.rpc("get_doctor_appointments", {
-        p_from: new Date(requestTime() - 86400000).toISOString(),
-        p_to: new Date(requestTime() + 14 * 86400000).toISOString(),
-      }),
-    ]);
+  const [
+    { data: assignments },
+    { count: openCharts },
+    { data: licences },
+    { data: schedule },
+    { data: drafts },
+  ] = await Promise.all([
+    supabase
+      .from("care_assignments")
+      .select(
+        "id, starts_at, hospital_id, patient:patient_profiles!care_assignments_patient_id_fkey(id, full_name, date_of_birth)",
+      )
+      .eq("doctor_id", viewer.userId)
+      .lte("starts_at", now)
+      .or(`ends_at.is.null,ends_at.gt.${now}`)
+      .order("starts_at", { ascending: false }),
+    supabase
+      .from("record_access_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("accessor_id", viewer.userId)
+      .is("closed_at", null)
+      .gt("expires_at", now),
+    supabase
+      .from("doctor_licence_overview")
+      .select("status")
+      .eq("doctor_id", viewer.userId)
+      .order("submitted_at", { ascending: false }),
+    supabase.rpc("get_doctor_appointments", {
+      p_from: new Date(requestTime() - 86400000).toISOString(),
+      p_to: new Date(requestTime() + 14 * 86400000).toISOString(),
+    }),
+    // RLS: a doctor sees only their own drafts (D32).
+    supabase
+      .from("encounters")
+      .select("id, started_at, patient:patient_profiles!encounters_patient_id_fkey(full_name)")
+      .eq("doctor_id", viewer.userId)
+      .eq("status", "draft")
+      .order("started_at", { ascending: false })
+      .limit(20),
+  ]);
   // Summaries patients have shared (and not revoked) for upcoming visits.
   const reports = ((schedule ?? []) as DoctorAppointment[]).filter(
     (a) =>
@@ -154,6 +174,36 @@ export default async function DoctorDashboard() {
             <DoctorAppointmentList rows={reports} showDate actions={false} />
           )}
         </SectionCard>
+        <SectionCard title={t("unsignedTitle")} icon={FilePen} className="lg:col-span-2">
+          {(drafts ?? []).length === 0 ? (
+            <EmptyState icon={FilePen} title={t("unsignedEmpty")} />
+          ) : (
+            <ul className="divide-y">
+              {(drafts ?? []).map((d) => (
+                <li
+                  key={d.id}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <p className="font-medium">{d.patient?.full_name}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {format.dateTime(new Date(d.started_at), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/doctor/encounters/${d.id}`}
+                    className="text-brand-blue text-sm font-medium hover:underline"
+                  >
+                    {t("unsignedContinue")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
         <SectionCard title={t("patientsTitle")} icon={Users} className="lg:col-span-2">
           {patients.length === 0 ? (
             <EmptyState icon={Users} title={t("patientsEmpty")} />
@@ -165,7 +215,12 @@ export default async function DoctorDashboard() {
                   className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
                   <div>
-                    <p className="font-medium">{a.patient!.full_name}</p>
+                    <Link
+                      href={`/doctor/patients/${a.patient!.id}?hospital=${a.hospital_id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {a.patient!.full_name}
+                    </Link>
                     <p className="text-muted-foreground text-sm">
                       {t("since", {
                         date: format.dateTime(new Date(a.starts_at), { dateStyle: "medium" }),

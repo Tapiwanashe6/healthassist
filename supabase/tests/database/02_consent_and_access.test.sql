@@ -31,8 +31,9 @@ select lives_ok(format('select public.open_patient_chart(%L, %L, %L)', :alice, :
   'verified doctor with care relationship and consent can open the chart');
 select ok(public.can_view_patient_record(:alice::uuid, null, 'encounter', null),
   'after opening, a full-history consent covers records from other hospitals');
-select throws_ok(format('select public.open_patient_chart(%L, %L)', :samuel, :hospital),
-  '42501', 'no_access_basis', 'care relationship without consent or own records is refused');
+select public.open_patient_chart(:samuel::uuid, :hospital::uuid) as samuel_session \gset
+select is((select basis::text from public.record_access_sessions where id = :'samuel_session'), 'own_hospital',
+  'D31: a treating doctor without consent opens the chart on the own-hospital basis');
 select throws_ok(format('select public.open_patient_chart(%L, %L)', :diane, :hospital),
   '42501', 'no_care_relationship', 'no care relationship is refused');
 select throws_ok(format('select public.open_patient_chart(%L, %L, null, true, %L)', :alice, :hospital, 'Unconscious patient in emergency department'),
@@ -78,8 +79,9 @@ select results_eq(
   format($$select count(*) filter (where closed_at is null)::int || '/' || count(*) filter (where closed_reason = 'consent_revoked')::int
            from public.record_access_sessions where patient_id = %L$$, :alice),
   array['0/1'], 'revocation closes the open session and leaves none open');
-select throws_ok(format('select public.open_patient_chart(%L, %L)', :alice, :hospital),
-  '42501', 'no_access_basis', 'after revocation the chart cannot be reopened');
+select public.open_patient_chart(:alice::uuid, :hospital::uuid);
+select ok(not public.can_view_patient_record(:alice::uuid, null, 'encounter', null),
+  'after revocation, a reopened chart (own hospital only) no longer shows other hospitals'' records');
 
 -- ---------------------------------------------------------------------------
 -- Selected-records consent

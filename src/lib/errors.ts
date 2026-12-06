@@ -89,6 +89,21 @@ const KNOWN = new Set([
   "invalid_report",
   "report_limit_reached",
   "no_access",
+  "chart_session_required",
+  "encounter_not_found",
+  "encounter_not_editable",
+  "encounter_incomplete",
+  "encounter_too_long",
+  "encounter_exists",
+  "appointment_not_for_encounter",
+  "invalid_diagnosis",
+  "invalid_icd10_code",
+  "invalid_prescription",
+  "allergy_conflict",
+  "invalid_allergy",
+  "amendment_reason_required",
+  "amendment_in_progress",
+  "invalid_input",
 ]);
 
 export function errorKey(error: { message?: string; code?: string } | null | undefined): string {

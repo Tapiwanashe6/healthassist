@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ClipboardList,
   Clock,
+  FileHeart,
   FileSearch,
   Layers,
   LayoutDashboard,
@@ -32,6 +33,7 @@ const icons = {
   verifiers: UserCheck,
   appointments: CalendarDays,
   schedules: Clock,
+  record: FileHeart,
 } as const;
 
 export type NavIcon = keyof typeof icons;

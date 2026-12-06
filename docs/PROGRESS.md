@@ -177,13 +177,52 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - When urgent care is advised, the assigned doctor gets an in-app notification without symptom detail; there is no SMS or call (Phase 7 notifications).
 - pgTAP tests assume a freshly seeded database (as in CI); run `pnpm db:reset` first after local end-to-end runs.
 
+## Phase 5 · Doctor workspace — complete (2026-12-06); D31–D35 approved
+
+### Built
+
+| Area       | What exists                                                                                                                                                                                                                                                                                                                                                                                                              | Where                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Database   | `encounters`, `diagnoses`, `prescriptions`, `allergies`; draft / signed / superseded / discarded with a guard trigger; amendments with a reason; draft cross-reactivity list for the allergy warning; audit triggers; real "review before sharing" counts; D31 change to `open_patient_chart`                                                                                                                            | migration `…20261208100100`                              |
+| Security   | SELECT-only RLS: patients read their own signed records; doctors read their own drafts and signed records through `can_view_patient_record` (chart session + own hospital or consent); admins nothing (D4). Every write function checks licence, hospital, care relationship and an open chart session                                                                                                                   | same                                                     |
+| Doctor UI  | Patients in care; chart (open with reason, "open until", close; visits by hospital; verified + patient-reported allergies with "confirm"; shared summaries); visit editor (notes, summary for the patient, diagnoses with ICD-10, prescriptions with the allergy warning, mark summary reviewed, save, sign with confirmation, discard); corrections; "Patient chart" on the schedule; unsigned records on the dashboard | `src/app/doctor/patients/`, `src/app/doctor/encounters/` |
+| Patient UI | "My record": signed visits with the doctor's summary first and full notes below, diagnoses, prescriptions, verified allergies, earlier versions                                                                                                                                                                                                                                                                          | `src/app/patient/record/`                                |
+| Seed       | Alice's completed visit: signed record, hypertension (I10), amlodipine, a verified sulfa allergy                                                                                                                                                                                                                                                                                                                         | `supabase/seed.sql`                                      |
+
+### Verified
+
+| Suite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Result                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| pgTAP — 63 new: RLS and no client writes; preconditions (unverified doctor, no chart session); drafts private to the author; ICD-10 format; allergy warning by name and by drug class, acknowledged and recorded; signing requires the patient summary and locks the row (even for the database owner); amendments copy items, one at a time, supersede the old version, which stays; discarded drafts hidden; other hospitals' records need consent, own records survive revocation; admins blocked; notifications and audit. 3 Phase 1/4 assertions updated for D31 | 346 / 346 pass                                  |
+| Vitest — amendment-chain grouping, every error key translated                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 73 / 73 pass                                    |
+| Playwright — patient shares a summary → doctor opens the chart from the schedule, confirms the reported allergy, writes, marks the summary reviewed, diagnoses, prescribes amoxicillin past the penicillin warning, signs → patient sees the record and the chart opening → patient stops sharing → the visit stays with the hospital, the summary is gone → correction keeps the earlier version; admins can't reach either workspace                                                                                                                                | 25 / 25 pass, twice, repeatable without a reset |
+| Prettier, ESLint, TypeScript, DB lint, production build                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | clean                                           |
+
+### Exit criteria (ARCHITECTURE §12.5)
+
+- [x] (a) The patient sees the signed record; the chart opening appears in their access history
+- [x] (b) Drafts private, signed records locked, corrections keep history
+- [x] (c) Other hospitals' records need consent; own records survive revocation
+- [x] (d) Admins read nothing clinical
+- [x] (e) RLS and pgTAP coverage on every new table; every change audited
+- [ ] CI on GitHub passes for `phase-5-doctor-workspace`
+
+### Known limitations and things to review
+
+- **The drug-class list behind the allergy warning is a draft** (penicillins, sulfonamides, NSAIDs, cephalosporins, opioids): a pharmacist must review it. Matching is by name, so a brand name not in the list won't warn.
+- Notes are saved when the doctor clicks "Save draft" or "Sign", not on every keystroke.
+- Verified allergies can't yet be marked as resolved or entered in error (append-only; Phase 6 with the medication list).
+- No printable prescription or pharmacy dispensing (D35).
+- Other hospitals' records are tested at the database level; the seed has one hospital, so the end-to-end test covers the own-hospital side.
+
 ## Next
 
 1. ~~Approve D18–D22~~ — approved; D23 added.
 2. ~~GitHub repository, push all branches, CI green on both phase branches~~ — done 2026-12-06 (`github.com/Tapiwanashe6/healthassist`).
 3. ~~Phase 3 (appointments & assignment)~~ — built on `phase-3-appointments`; D24–D26 approved 2026-12-06.
 4. ~~Phase 4 (AI pre-consultation)~~ — built on `phase-4-ai-preconsultation`; D27–D30 approved 2026-12-06. The OpenAI key lives only in `.env.local` (never committed; CI uses the test model).
-5. Phase 5 (doctor workspace): present the plan for review before coding.
+5. ~~Phase 5 (doctor workspace)~~ — built on `phase-5-doctor-workspace`; D31–D35 approved 2026-12-06.
+6. Phase 6 (longitudinal record): present the plan for review before coding.
 
 ## Open questions for the product owner
 

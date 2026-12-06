@@ -226,4 +226,38 @@ values
    '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-c000-000000000001', 'requested',
    'Routine check-up (fictional)', current_date + 5, 'morning', '00000000-0000-4000-a000-000000000022', 'patient');
 
+-- -----------------------------------------------------------------------------
+-- Clinical record (Phase 5): Alice's completed blood-pressure visit with
+-- Dr. Keza, signed, with a diagnosis, a prescription and a verified allergy.
+-- All fictional.
+-- -----------------------------------------------------------------------------
+insert into public.encounters (id, patient_id, hospital_id, doctor_id, appointment_id, status, reason_for_visit, history,
+                               examination, assessment, plan, follow_up, patient_summary, started_at, signed_at, created_at)
+select '00000000-0000-4000-7000-000000000001', a.patient_id, a.hospital_id, a.doctor_id, a.id, 'signed',
+       'Blood pressure review (fictional)',
+       'Known raised blood pressure for one year. Occasional morning headaches. No chest pain or breathlessness.',
+       'BP 148/94 seated, repeated 146/92. Heart sounds normal. No ankle swelling.',
+       'Blood pressure above target on lifestyle measures alone.',
+       'Start amlodipine. Reduce salt; walk 30 minutes most days. Home BP readings if possible.',
+       'Review in 4 weeks with BP readings.',
+       'Your blood pressure is still higher than we would like, so we are starting a daily tablet (amlodipine). Please cut down on salt, keep walking, and come back in 4 weeks.',
+       a.started_at, a.completed_at, a.started_at
+from public.appointments a where a.id = '00000000-0000-4000-8000-000000000001';
+
+insert into public.diagnoses (id, encounter_id, patient_id, hospital_id, description, icd10_code, status, created_by, created_at)
+select '00000000-0000-4000-6000-000000000001', e.id, e.patient_id, e.hospital_id, 'Essential hypertension', 'I10',
+       'confirmed', e.doctor_id, e.signed_at
+from public.encounters e where e.id = '00000000-0000-4000-7000-000000000001';
+
+insert into public.prescriptions (id, encounter_id, patient_id, hospital_id, medicine, strength, route, frequency,
+                                  duration, quantity, instructions, created_by, created_at)
+select '00000000-0000-4000-5000-000000000001', e.id, e.patient_id, e.hospital_id, 'Amlodipine', '5 mg', 'By mouth',
+       'Once daily', '30 days', '30 tablets', 'Take in the morning.', e.doctor_id, e.signed_at
+from public.encounters e where e.id = '00000000-0000-4000-7000-000000000001';
+
+insert into public.allergies (id, patient_id, hospital_id, substance, reaction, severity, encounter_id, recorded_by, created_at)
+select '00000000-0000-4000-4000-000000000001', e.patient_id, e.hospital_id, 'Sulfa drugs (fictional)', 'Itchy rash',
+       'moderate', e.id, e.doctor_id, e.signed_at
+from public.encounters e where e.id = '00000000-0000-4000-7000-000000000001';
+
 drop table seed_users;

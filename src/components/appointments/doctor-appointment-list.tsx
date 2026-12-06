@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { ActionForm } from "@/components/forms/action-form";
@@ -32,9 +33,10 @@ export async function DoctorAppointmentList({
   showDate?: boolean;
   actions?: boolean;
 }) {
-  const [t, tPc, format] = await Promise.all([
+  const [t, tPc, tC, format] = await Promise.all([
     getTranslations("appointments"),
     getTranslations("preConsultation"),
+    getTranslations("clinical"),
     getFormatter(),
   ]);
   const now = requestTime();
@@ -78,6 +80,17 @@ export async function DoctorAppointmentList({
               </div>
               <AppointmentStatusBadge status={a.status} />
             </div>
+            {a.patient_id &&
+              a.hospital_id &&
+              a.status !== "cancelled" &&
+              a.status !== "no_show" && (
+                <Link
+                  href={`/doctor/patients/${a.patient_id}?hospital=${a.hospital_id}`}
+                  className="text-brand-blue inline-block text-sm font-medium hover:underline"
+                >
+                  {tC("patientChart")}
+                </Link>
+              )}
             {a.shared_report_id && a.patient_id && a.hospital_id && (
               <ActionForm
                 action={openSharedReport}
