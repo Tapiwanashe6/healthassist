@@ -58,7 +58,11 @@ insert into seed_users values
   ('00000000-0000-4000-a000-000000000012', 'dr.mugisha@inzira.example.test', 'Dr. Jean-Paul Mugisha'),
   ('00000000-0000-4000-a000-000000000021', 'patient.alice@example.test', 'Alice Uwimana'),
   ('00000000-0000-4000-a000-000000000022', 'patient.samuel@example.test', 'Samuel Habimana'),
-  ('00000000-0000-4000-a000-000000000023', 'patient.diane@example.test', 'Diane Ingabire');
+  ('00000000-0000-4000-a000-000000000023', 'patient.diane@example.test', 'Diane Ingabire'),
+  -- Phase 6: two more hospitals' doctors and a patient seen at three hospitals.
+  ('00000000-0000-4000-a000-000000000013', 'dr.nshuti@bwiza.example.test', 'Dr. Patrick Nshuti'),
+  ('00000000-0000-4000-a000-000000000014', 'dr.uwase@amahoro.example.test', 'Dr. Josiane Uwase'),
+  ('00000000-0000-4000-a000-000000000025', 'patient.esther@example.test', 'Esther Mukamana');
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -259,5 +263,187 @@ insert into public.allergies (id, patient_id, hospital_id, substance, reaction, 
 select '00000000-0000-4000-4000-000000000001', e.patient_id, e.hospital_id, 'Sulfa drugs (fictional)', 'Itchy rash',
        'moderate', e.id, e.doctor_id, e.signed_at
 from public.encounters e where e.id = '00000000-0000-4000-7000-000000000001';
+
+-- -----------------------------------------------------------------------------
+-- Phase 6: longitudinal record. Esther Mukamana (fictional) has signed visits
+-- at three fictional hospitals: Amahoro (about 10 months ago), Bwiza (about 4
+-- months ago) and Inzira (last month, with Dr. Keza). She has shared nothing
+-- yet, so each hospital sees only its own records until she does (D31).
+-- -----------------------------------------------------------------------------
+insert into public.hospitals (id, name, slug, jurisdiction_code, status, verified_at, verified_by) values
+  ('00000000-0000-4000-b000-000000000003', 'Bwiza Demo Hospital (fictional)', 'bwiza-demo', 'RW', 'active', now(),
+   '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-b000-000000000004', 'Amahoro Demo Health Centre (fictional)', 'amahoro-demo', 'RW', 'active',
+   now(), '00000000-0000-4000-a000-000000000001');
+
+insert into public.departments (id, hospital_id, name) values
+  ('00000000-0000-4000-c000-000000000031', '00000000-0000-4000-b000-000000000003', 'Respiratory Clinic'),
+  ('00000000-0000-4000-c000-000000000041', '00000000-0000-4000-b000-000000000004', 'Outpatient Clinic');
+
+insert into public.hospital_memberships (user_id, hospital_id, department_id, role, status, invited_by) values
+  ('00000000-0000-4000-a000-000000000013', '00000000-0000-4000-b000-000000000003',
+   '00000000-0000-4000-c000-000000000031', 'doctor', 'active', '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-a000-000000000014', '00000000-0000-4000-b000-000000000004',
+   '00000000-0000-4000-c000-000000000041', 'doctor', 'active', '00000000-0000-4000-a000-000000000001');
+
+insert into public.doctor_profiles (user_id, specialty) values
+  ('00000000-0000-4000-a000-000000000013', 'Respiratory Medicine'),
+  ('00000000-0000-4000-a000-000000000014', 'General Practice');
+
+insert into public.doctor_licences (id, doctor_id, licence_number, licensing_body, authority_id, jurisdiction_code,
+                                    issued_on, expires_on, submitted_by) values
+  ('00000000-0000-4000-e000-000000000013', '00000000-0000-4000-a000-000000000013', 'DEMO-RMDC-0003',
+   'Rwanda Medical and Dental Council', '00000000-0000-4000-f000-000000000001', 'RW',
+   current_date - 400, current_date + 330, '00000000-0000-4000-a000-000000000013'),
+  ('00000000-0000-4000-e000-000000000014', '00000000-0000-4000-a000-000000000014', 'DEMO-RMDC-0004',
+   'Rwanda Medical and Dental Council', '00000000-0000-4000-f000-000000000001', 'RW',
+   current_date - 500, current_date + 230, '00000000-0000-4000-a000-000000000014');
+
+insert into public.licence_reviews (licence_id, reviewer_id, decision, method, evidence_reference) values
+  ('00000000-0000-4000-e000-000000000013', '00000000-0000-4000-a000-000000000003',
+   'verified', 'registry_lookup', 'Fictional register entry DEMO-RMDC-0003'),
+  ('00000000-0000-4000-e000-000000000014', '00000000-0000-4000-a000-000000000003',
+   'verified', 'registry_lookup', 'Fictional register entry DEMO-RMDC-0004');
+
+insert into public.patient_profiles (id, user_id, record_number, full_name, date_of_birth, sex_at_birth, created_by) values
+  ('00000000-0000-4000-d000-000000000025', '00000000-0000-4000-a000-000000000025', 'HA-EMK8V4N6', 'Esther Mukamana',
+   '1993-07-18', 'female', '00000000-0000-4000-a000-000000000025');
+
+insert into public.hospital_patient_registrations (hospital_id, patient_id, hospital_mrn, registered_by) values
+  ('00000000-0000-4000-b000-000000000004', '00000000-0000-4000-d000-000000000025', 'AMH-002001', '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-b000-000000000003', '00000000-0000-4000-d000-000000000025', 'BWZ-003001', '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-d000-000000000025', 'INZ-000104', '00000000-0000-4000-a000-000000000002');
+
+insert into public.care_assignments (patient_id, doctor_id, hospital_id, assigned_by) values
+  ('00000000-0000-4000-d000-000000000025', '00000000-0000-4000-a000-000000000014',
+   '00000000-0000-4000-b000-000000000004', '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-d000-000000000025', '00000000-0000-4000-a000-000000000013',
+   '00000000-0000-4000-b000-000000000003', '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-d000-000000000025', '00000000-0000-4000-a000-000000000011',
+   '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000002');
+
+-- Three signed visits (walk-ins, no appointment).
+insert into public.encounters (id, patient_id, hospital_id, doctor_id, status, reason_for_visit, history, examination,
+                               assessment, plan, follow_up, patient_summary, started_at, signed_at, created_at) values
+  ('00000000-0000-4000-7000-0000000000e1', '00000000-0000-4000-d000-000000000025',
+   '00000000-0000-4000-b000-000000000004', '00000000-0000-4000-a000-000000000014', 'signed',
+   'Fever and headache (fictional)', 'Three days of fever, chills and headache after travel to a rural area.',
+   'Temperature 38.9. No neck stiffness. Mild dehydration.', 'Uncomplicated malaria, confirmed by rapid test.',
+   'Artemether-lumefantrine for 3 days; oral fluids.', 'Return if vomiting or confused.',
+   'You have malaria. Take all of the tablets for 3 days with food, drink plenty of water, and come back at once if you cannot keep the tablets down.',
+   now() - interval '300 days', now() - interval '300 days' + interval '40 minutes', now() - interval '300 days'),
+  ('00000000-0000-4000-7000-0000000000e2', '00000000-0000-4000-d000-000000000025',
+   '00000000-0000-4000-b000-000000000003', '00000000-0000-4000-a000-000000000013', 'signed',
+   'Wheeze and cough at night (fictional)', 'Two months of night cough and wheeze, worse with dust. Childhood asthma.',
+   'Scattered wheeze. Oxygen saturation 97% on air.', 'Asthma, not well controlled.',
+   'Salbutamol inhaler as needed; chest X-ray. Avoid ibuprofen (reaction noted).', 'Review in 3 months.',
+   'Your symptoms fit asthma. Use the blue inhaler when you are wheezy. The chest X-ray was normal. Please avoid ibuprofen.',
+   now() - interval '120 days', now() - interval '120 days' + interval '35 minutes', now() - interval '120 days'),
+  ('00000000-0000-4000-7000-0000000000e3', '00000000-0000-4000-d000-000000000025',
+   '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000011', 'signed',
+   'Tiredness (fictional)', 'Six weeks of tiredness. Heavy periods. Eating normally.',
+   'Pale conjunctivae. Pulse 92. Otherwise normal.', 'Possible iron-deficiency anaemia.',
+   'Full blood count. Start iron tablets.', 'Review with blood results in 2 weeks.',
+   'You may be low in iron. We have taken a blood test and started iron tablets. We will go through the result with you.',
+   now() - interval '30 days', now() - interval '30 days' + interval '30 minutes', now() - interval '30 days');
+
+insert into public.diagnoses (id, encounter_id, patient_id, hospital_id, description, icd10_code, status, created_by, created_at)
+select v.id::uuid, e.id, e.patient_id, e.hospital_id, v.description, v.code, v.status::public.diagnosis_status,
+       e.doctor_id, e.signed_at
+from (values
+  ('00000000-0000-4000-6000-0000000000e1', '00000000-0000-4000-7000-0000000000e1', 'Malaria (fictional)', 'B54', 'confirmed'),
+  ('00000000-0000-4000-6000-0000000000e2', '00000000-0000-4000-7000-0000000000e2', 'Asthma (fictional)', 'J45.9', 'confirmed'),
+  ('00000000-0000-4000-6000-0000000000e3', '00000000-0000-4000-7000-0000000000e3', 'Iron-deficiency anaemia (fictional)', 'D50.9', 'provisional')
+) as v (id, encounter_id, description, code, status)
+join public.encounters e on e.id = v.encounter_id::uuid;
+
+insert into public.prescriptions (id, encounter_id, patient_id, hospital_id, medicine, strength, route, frequency,
+                                  duration, instructions, created_by, created_at)
+select v.id::uuid, e.id, e.patient_id, e.hospital_id, v.medicine, v.strength, v.route, v.frequency, v.duration,
+       v.instructions, e.doctor_id, e.signed_at
+from (values
+  ('00000000-0000-4000-5000-0000000000e1', '00000000-0000-4000-7000-0000000000e1', 'Artemether-lumefantrine',
+   '20/120 mg', 'By mouth', 'Twice daily', '3 days', 'Take with food.'),
+  ('00000000-0000-4000-5000-0000000000e2', '00000000-0000-4000-7000-0000000000e2', 'Salbutamol inhaler',
+   '100 micrograms', 'Inhaled', 'Two puffs when needed', null, 'Up to four times a day.'),
+  ('00000000-0000-4000-5000-0000000000e3', '00000000-0000-4000-7000-0000000000e3', 'Ferrous sulfate',
+   '200 mg', 'By mouth', 'Once daily', '3 months', 'Take with orange juice, not with tea.')
+) as v (id, encounter_id, medicine, strength, route, frequency, duration, instructions)
+join public.encounters e on e.id = v.encounter_id::uuid;
+
+-- The medication list (D36): each signed prescription, the malaria course
+-- finished, plus a medicine Esther added herself.
+insert into public.medications (id, patient_id, hospital_id, source, prescription_id, encounter_id, medicine, strength,
+                                route, frequency, duration, instructions, started_on, recorded_by, created_at)
+select ('00000000-0000-4000-3000-0000000000' || right(r.id::text, 2))::uuid, r.patient_id, r.hospital_id,
+       'prescription', r.id, r.encounter_id, r.medicine, r.strength, r.route, r.frequency, r.duration, r.instructions,
+       r.created_at::date, r.created_by, r.created_at
+from public.prescriptions r
+where r.id in ('00000000-0000-4000-5000-000000000001', '00000000-0000-4000-5000-0000000000e1',
+               '00000000-0000-4000-5000-0000000000e2', '00000000-0000-4000-5000-0000000000e3');
+
+insert into public.medication_changes (medication_id, patient_id, hospital_id, kind, reason, changed_by, created_at) values
+  ('00000000-0000-4000-3000-0000000000e1', '00000000-0000-4000-d000-000000000025',
+   '00000000-0000-4000-b000-000000000004', 'stopped', 'Three-day course completed.',
+   '00000000-0000-4000-a000-000000000014', now() - interval '296 days');
+
+insert into public.medications (id, patient_id, hospital_id, source, medicine, strength, frequency, started_on,
+                                recorded_by, created_at) values
+  ('00000000-0000-4000-3000-0000000000f1', '00000000-0000-4000-d000-000000000025', null, 'patient',
+   'Vitamin D (fictional)', '1000 units', 'Once daily', current_date - 60,
+   '00000000-0000-4000-a000-000000000025', now() - interval '60 days');
+
+-- Investigations (D37): Amahoro's malaria test and Bwiza's X-ray are reviewed
+-- and released; Inzira's blood count has a result Dr. Keza has not yet
+-- reviewed, so Esther cannot see it yet.
+insert into public.investigations (id, encounter_id, patient_id, hospital_id, kind, name, clinical_notes, ordered_by,
+                                   created_at)
+select v.id::uuid, e.id, e.patient_id, e.hospital_id, v.kind::public.investigation_kind, v.name, v.notes,
+       e.doctor_id, e.signed_at
+from (values
+  ('00000000-0000-4000-2000-0000000000e1', '00000000-0000-4000-7000-0000000000e1', 'laboratory',
+   'Malaria rapid diagnostic test', null),
+  ('00000000-0000-4000-2000-0000000000e2', '00000000-0000-4000-7000-0000000000e2', 'imaging',
+   'Chest X-ray', 'Wheeze; exclude other causes.'),
+  ('00000000-0000-4000-2000-0000000000e3', '00000000-0000-4000-7000-0000000000e3', 'laboratory',
+   'Full blood count', 'Tiredness, pale.')
+) as v (id, encounter_id, kind, name, notes)
+join public.encounters e on e.id = v.encounter_id::uuid;
+
+insert into public.investigation_results (id, investigation_id, patient_id, hospital_id, result_text, interpretation,
+                                          resulted_on, recorded_by, created_at)
+select v.id::uuid, i.id, i.patient_id, i.hospital_id, v.result, v.interp::public.result_interpretation,
+       (i.created_at + v.after)::date, i.ordered_by, i.created_at + v.after
+from (values
+  ('00000000-0000-4000-1000-0000000000e1', '00000000-0000-4000-2000-0000000000e1',
+   'Positive for P. falciparum (fictional).', 'abnormal', interval '20 minutes'),
+  ('00000000-0000-4000-1000-0000000000e2', '00000000-0000-4000-2000-0000000000e2',
+   'Clear lung fields. Normal heart size (fictional).', 'normal', interval '1 day'),
+  ('00000000-0000-4000-1000-0000000000e3', '00000000-0000-4000-2000-0000000000e3',
+   'Haemoglobin 9.8 g/dL (low). MCV 72 fL (low) (fictional).', 'abnormal', interval '2 days')
+) as v (id, investigation_id, result, interp, after)
+join public.investigations i on i.id = v.investigation_id::uuid;
+
+insert into public.result_reviews (result_id, patient_id, hospital_id, comment_for_patient, reviewed_by, created_at)
+select r.id, r.patient_id, r.hospital_id, v.comment, r.recorded_by, r.created_at + interval '1 hour'
+from (values
+  ('00000000-0000-4000-1000-0000000000e1', 'The test confirmed malaria, which is why we started treatment.'),
+  ('00000000-0000-4000-1000-0000000000e2', 'Your chest X-ray is normal.')
+) as v (result_id, comment)
+join public.investigation_results r on r.id = v.result_id::uuid;
+
+-- Bwiza verified an ibuprofen allergy; Esther reported feeling better after
+-- her Bwiza visit (D39: that outcome belongs to Bwiza).
+insert into public.allergies (id, patient_id, hospital_id, substance, reaction, severity, encounter_id, recorded_by, created_at)
+values ('00000000-0000-4000-4000-0000000000e2', '00000000-0000-4000-d000-000000000025',
+        '00000000-0000-4000-b000-000000000003', 'Ibuprofen (fictional)', 'Wheeze', 'moderate',
+        '00000000-0000-4000-7000-0000000000e2', '00000000-0000-4000-a000-000000000013', now() - interval '120 days');
+
+insert into public.treatment_outcomes (id, encounter_id, patient_id, hospital_id, reported_by, rating, note, recorded_by,
+                                       created_at)
+values ('00000000-0000-4000-0a00-0000000000e2', '00000000-0000-4000-7000-0000000000e2',
+        '00000000-0000-4000-d000-000000000025', '00000000-0000-4000-b000-000000000003', 'patient', 'better',
+        'Sleeping through the night now (fictional).', '00000000-0000-4000-a000-000000000025',
+        now() - interval '90 days');
 
 drop table seed_users;

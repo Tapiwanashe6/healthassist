@@ -102,6 +102,9 @@ test("doctor records, prescribes past an allergy warning and signs; the patient 
   await page.getByRole("button", { name: "Start visit record" }).click();
   await expect(page).toHaveURL(/\/doctor\/encounters\/[0-9a-f-]{36}$/);
   const encounterUrl = page.url();
+  // Drop the hidden chart page that client navigation keeps mounted (its
+  // medicine form also has a "Medicine" field).
+  await page.goto(encounterUrl);
   await expect(page.getByText("Known allergies")).toBeVisible();
   await page.getByLabel("Reason for visit", { exact: true }).fill("Cough and fever (fictional)");
   await page
@@ -156,7 +159,7 @@ test("doctor records, prescribes past an allergy warning and signs; the patient 
   await page.goto("/patient/record");
   await expect(page.getByText("You have a chest infection.")).toBeVisible();
   await expect(page.getByText("Acute bronchitis (fictional)")).toBeVisible();
-  await expect(page.getByText("Amoxicillin 500 mg")).toBeVisible();
+  await expect(page.getByText("Amoxicillin 500 mg").first()).toBeVisible();
   await expect(page.getByText("Penicillin (fictional)")).toBeVisible();
   await expect(page.getByText("Clinician-verified").first()).toBeVisible();
   await page.goto("/patient/sharing");

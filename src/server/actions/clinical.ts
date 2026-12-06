@@ -303,7 +303,11 @@ export async function removeEncounterItem(
 ): Promise<ActionState> {
   await requireWorkspace("doctor");
   const parsed = z
-    .object({ encounterId: id, kind: z.enum(["diagnosis", "prescription"]), itemId: id })
+    .object({
+      encounterId: id,
+      kind: z.enum(["diagnosis", "prescription", "investigation"]),
+      itemId: id,
+    })
     .safeParse({
       encounterId: field(formData, "encounterId"),
       kind: field(formData, "kind"),

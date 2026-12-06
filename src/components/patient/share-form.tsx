@@ -24,7 +24,8 @@ export type ResourceType =
   | "investigation"
   | "document"
   | "allergy"
-  | "treatment_outcome";
+  | "treatment_outcome"
+  | "medication";
 
 /**
  * Consent is informed and specific: the summary on the right is always what

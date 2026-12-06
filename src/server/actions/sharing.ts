@@ -17,6 +17,7 @@ const RESOURCE_TYPES = [
   "document",
   "allergy",
   "treatment_outcome",
+  "medication",
 ] as const;
 
 const DURATIONS = { none: null, "3m": 3, "1y": 12 } as const;

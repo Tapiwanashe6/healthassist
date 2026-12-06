@@ -362,6 +362,7 @@
     "reactivate": "Restore access",
     "changeDepartment": "Change department",
     "membershipUpdated": "Access updated.",
+    "patientsTitle": "Patients",
     "patientsSubtitle": "Patients registered at this hospital.",
     "searchPlaceholder": "Name, record number or hospital number",
     "patientsEmpty": "No patients match.",
@@ -547,7 +548,33 @@
     "amendment_reason_required": "Give a reason for the correction (at least 5 characters).",
     "amendment_in_progress": "A correction to this record is already in progress.",
     "sign_confirmation_required": "Tick the box to confirm before signing.",
-    "discard_confirmation_required": "Tick the box to confirm."
+    "discard_confirmation_required": "Tick the box to confirm.",
+    "invalid_medication": "Enter the medicine's name (2 to 200 characters). A start date can't be in the future.",
+    "no_patient_profile": "Create your health profile first.",
+    "rate_limited": "You've done that too many times. Please try again later.",
+    "medication_not_found": "That medicine isn't available to you.",
+    "medication_not_yours": "You can only change medicines you added yourself. Ask your doctor to change a prescribed medicine.",
+    "medication_already_stopped": "This medicine has already been stopped.",
+    "change_reason_required": "Give a reason (at least 5 characters).",
+    "invalid_investigation": "Enter the test's name (2 to 200 characters).",
+    "investigation_not_found": "That test isn't available to you.",
+    "encounter_not_signed": "Results can be recorded once the visit record is signed.",
+    "invalid_result": "Enter the result, its interpretation and a date that isn't in the future.",
+    "result_exists": "This test already has a result. Use \"Correct this result\" instead.",
+    "result_already_corrected": "This result has already been corrected. Correct the newest version.",
+    "result_already_reviewed": "This result has already been shared with the patient.",
+    "result_not_found": "That result isn't available to you.",
+    "invalid_document": "Give the document a title and choose a file.",
+    "document_too_large": "The file is too large. The limit is 10 MB.",
+    "document_type_mismatch": "Only PDF, JPEG and PNG files can be uploaded.",
+    "document_not_found": "That document isn't available to you.",
+    "document_upload_missing": "The file didn't finish uploading. Please try again.",
+    "document_upload_failed": "The file couldn't be uploaded. Please try again.",
+    "document_not_withdrawable": "Only documents you uploaded yourself can be withdrawn.",
+    "allergy_not_found": "That allergy isn't available to you.",
+    "allergy_already_changed": "This allergy has already been marked.",
+    "withdraw_confirmation_required": "Tick the box to confirm.",
+    "outcome_rating_required": "Choose how things are going."
   },
   "licence": {
     "status": {
@@ -585,7 +612,8 @@
     "investigation": "Tests and investigations",
     "document": "Uploaded documents",
     "allergy": "Allergies",
-    "treatment_outcome": "Treatment outcomes"
+    "treatment_outcome": "Treatment outcomes",
+    "medication": "Medicines"
   },
   "invitations": {
     "title": "You have been invited",
@@ -962,7 +990,7 @@
   },
   "clinical": {
     "myRecordTitle": "My health record",
-    "myRecordSubtitle": "Visits, diagnoses, prescriptions and allergies recorded and signed by your doctors.",
+    "myRecordSubtitle": "Visits, medicines, tests, documents and allergies recorded by your doctors, and what you've added yourself.",
     "noProfile": "Create your health profile first.",
     "visits": "Visits",
     "noVisits": "No signed visit records yet. They appear here after your doctor signs them.",
@@ -1096,5 +1124,183 @@
     "notAvailableBody": "You can't see this record. Open the patient's chart, or the patient may not have shared it with you.",
     "backToPatients": "Back to patients",
     "backToChart": "Back to chart"
+  },
+  "record": {
+    "tabs": {
+      "label": "Record sections",
+      "overview": "Overview",
+      "timeline": "Timeline",
+      "medicines": "Medicines",
+      "tests": "Tests & results",
+      "documents": "Documents"
+    },
+    "timeline": "Timeline",
+    "timelineSubtitle": "Everything in your record, newest first. Filter by type or by hospital.",
+    "timelineSubtitleDoctor": "The record in date order, as your access allows.",
+    "timelineEmpty": "Nothing to show for this filter.",
+    "filterType": "Type",
+    "filterHospital": "From",
+    "all": "All",
+    "allHospitals": "All",
+    "kind": {
+      "visit": "Visits",
+      "test": "Tests",
+      "medication": "Medicines",
+      "document": "Documents",
+      "allergy": "Allergies",
+      "outcome": "Outcomes",
+      "summary": "Pre-consultation summaries"
+    },
+    "event": {
+      "visit": {
+        "visit": "Visit"
+      },
+      "test": {
+        "ordered": "Test ordered",
+        "resulted": "Result",
+        "corrected": "Result corrected"
+      },
+      "medication": {
+        "started": "Medicine started",
+        "stopped": "Medicine stopped",
+        "entered_in_error": "Medicine struck out (entered in error)"
+      },
+      "document": {
+        "added": "Document added",
+        "withdrawn": "Document withdrawn"
+      },
+      "allergy": {
+        "verified": "Allergy verified",
+        "resolved": "Allergy resolved",
+        "entered_in_error": "Allergy struck out (entered in error)"
+      },
+      "outcome": {
+        "patient": "Outcome reported by the patient",
+        "clinician": "Outcome recorded by the doctor"
+      },
+      "summary": {
+        "shared": "Pre-consultation summary shared"
+      }
+    },
+    "addedByYou": "Added by you",
+    "addedByPatient": "Added by the patient",
+    "medicines": "Medicines",
+    "currentMedicines": "Current medicines",
+    "manageMedicines": "All medicines",
+    "medicinesSubtitle": "Medicines your doctors prescribed or recorded, and ones you've added yourself.",
+    "noMedicines": "No medicines recorded.",
+    "noCurrentMedicines": "No current medicines.",
+    "since": "since {date}",
+    "pastMedicines": "{count, plural, one {Past medicine (#)} other {Past medicines (#)}}",
+    "changeMedicine": "Stop or strike out…",
+    "changeKind": "Change",
+    "changeReason": "Reason",
+    "saveChange": "Save change",
+    "medicationChange": {
+      "stopped": "Stopped",
+      "entered_in_error": "Entered in error"
+    },
+    "addMyMedicine": "Add a medicine you take",
+    "addMyMedicineBody": "It is labelled as added by you. Your doctors see it only if you share your medicines with them.",
+    "addMedicine": "Add medicine",
+    "recordMedicine": "Record a medicine the patient takes",
+    "recordMedicineBody": "For medicines prescribed elsewhere or bought over the counter. Prescriptions from a signed visit are added automatically.",
+    "medicineName": "Medicine",
+    "strength": "Strength",
+    "route": "How it is taken",
+    "howOften": "How often",
+    "notes": "Notes",
+    "startedOn": "Started on",
+    "medicationAdded": "Medicine added.",
+    "medicationChanged": "Change saved.",
+    "tests": "Tests & results",
+    "testsSubtitle": "Tests your doctors ordered. A result appears here once a doctor has reviewed it.",
+    "noTests": "No tests recorded.",
+    "testKind": {
+      "laboratory": "Laboratory",
+      "imaging": "Imaging",
+      "other": "Other"
+    },
+    "testKindLabel": "Type",
+    "testName": "Test",
+    "testNotes": "Clinical notes (optional)",
+    "orderTest": "Order test",
+    "testOrdered": "Test ordered.",
+    "testsOnEarlierVersion": "Tests ordered on an earlier version of this record stay with it, with their results.",
+    "orderTestsOnVisit": "Order tests from a visit record. Results are recorded here at the hospital that ordered them.",
+    "orderedOn": "ordered {date}",
+    "awaitingResult": "Awaiting result.",
+    "resultNotYetShared": "No result shared with you yet. Results appear here after a doctor has reviewed them.",
+    "interpretation": {
+      "normal": "Normal",
+      "abnormal": "Abnormal",
+      "inconclusive": "Inconclusive"
+    },
+    "interpretationLabel": "Interpretation",
+    "resultedOn": "result dated {date}",
+    "resultCorrected": "Corrected: {reason}",
+    "earlierResults": "{count, plural, one {Earlier version (#)} other {Earlier versions (#)}}",
+    "doctorComment": "Your doctor's comment",
+    "commentForPatient": "Comment for the patient",
+    "commentForPatientOptional": "Comment for the patient (optional)",
+    "sharedWithPatient": "Reviewed and shared with the patient {date}.",
+    "notYetShared": "Not yet shared with the patient. Review it to share it.",
+    "reviewAndShare": "Review and share with the patient",
+    "recordResult": "Record result",
+    "correctResult": "Correct this result",
+    "resultText": "Result",
+    "resultDate": "Result date",
+    "correctionReason": "Reason for the correction",
+    "releaseNow": "I have reviewed this result: share it with the patient now (they are notified).",
+    "saveResult": "Save result",
+    "saveCorrection": "Save correction",
+    "resultSaved": "Result saved. It isn't shared with the patient until it is reviewed.",
+    "resultReleased": "Result reviewed and shared with the patient.",
+    "documents": "Documents",
+    "documentsSubtitle": "Letters, reports and images. Each time a document is opened, it is recorded.",
+    "noDocuments": "No documents.",
+    "uploadDocument": "Upload a document",
+    "uploadDocumentBody": "PDF, JPEG or PNG, up to 10 MB. Your doctors see your uploads only if you share documents with them:",
+    "documentTitle": "Title",
+    "documentCategoryLabel": "Type",
+    "documentCategory": {
+      "lab_report": "Lab report",
+      "imaging": "Imaging",
+      "letter": "Letter",
+      "discharge_summary": "Discharge summary",
+      "other": "Other"
+    },
+    "documentFile": "File",
+    "documentFileHint": "PDF, JPEG or PNG, up to 10 MB.",
+    "upload": "Upload",
+    "documentUploaded": "Document uploaded.",
+    "openDocument": "Open",
+    "withdrawDocument": "Withdraw…",
+    "withdrawReason": "Reason (optional)",
+    "withdrawConfirm": "Withdraw this document. Doctors will no longer see it. It stays in your record and the access log.",
+    "withdraw": "Withdraw",
+    "documentWithdrawn": "Document withdrawn.",
+    "documentWithdrawnNote": "Withdrawn {date}. Doctors no longer see it.",
+    "outcomes": "Outcomes",
+    "rating": {
+      "better": "Better",
+      "same": "About the same",
+      "worse": "Worse",
+      "resolved": "Resolved"
+    },
+    "ratingQuestion": "How are you doing since this visit?",
+    "ratingLabel": "Outcome",
+    "outcomeNote": "Anything to add (optional)",
+    "reportOutcome": "How are you doing?",
+    "recordOutcome": "Record outcome",
+    "saveOutcome": "Save",
+    "outcomeSaved": "Saved. Thank you.",
+    "changeAllergy": "Mark resolved or entered in error…",
+    "allergyChange": {
+      "resolved": "Resolved",
+      "entered_in_error": "Entered in error"
+    },
+    "pastAllergies": "{count, plural, one {No longer active (#)} other {No longer active (#)}}",
+    "allergyChanged": "Allergy updated."
   }
 }

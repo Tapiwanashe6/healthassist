@@ -13,7 +13,7 @@ select plan(9);
 set local role authenticated;
 
 select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
-select results_eq($$select count(*)::int from public.preview_consent_exposure('full_history')$$, array[8],
+select results_eq($$select count(*)::int from public.preview_consent_exposure('full_history')$$, array[9],
   'full history covers every record type');
 select ok((select bool_and(includes_future) from public.preview_consent_exposure('full_history')),
   'the preview states that future records are included');
@@ -24,8 +24,9 @@ select throws_ok($$select * from public.preview_consent_exposure('selected', arr
 select is((public.get_my_consent_detail((select id from public.sharing_consents limit 1)) ->> 'grantee_name'),
   'Inzira Demo Hospital (fictional)', 'the patient sees consent detail');
 
-select results_eq($$select name from public.get_sharing_recipients() where kind = 'hospital'$$,
-  array['Inzira Demo Hospital (fictional)'], 'only active hospitals can receive a consent');
+select results_eq($$select name from public.get_sharing_recipients() where kind = 'hospital' order by name$$,
+  array['Amahoro Demo Health Centre (fictional)', 'Bwiza Demo Hospital (fictional)', 'Inzira Demo Hospital (fictional)'],
+  'only active hospitals can receive a consent (not the pending Umucyo clinic)');
 select is_empty(format($$select 1 from public.get_sharing_recipients() where id = %L$$, :mugisha),
   'doctors without a verified licence are not offered');
 

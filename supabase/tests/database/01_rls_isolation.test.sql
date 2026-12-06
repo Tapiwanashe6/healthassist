@@ -71,7 +71,7 @@ select is_empty('select 1 from public.care_assignments', 'Diane has no care assi
 -- Hospital admin: operational access only (D4)
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
-select results_eq('select count(*)::int from public.patient_profiles', array[3],
+select results_eq('select count(*)::int from public.patient_profiles', array[4],
   'hospital admin sees only patients registered at their hospital (not Diane)');
 select ok(not public.can_view_patient_record(:alice::uuid, :hospital::uuid, 'encounter', null),
   'hospital admin has no clinical read access');
@@ -83,8 +83,8 @@ select isnt_empty('select 1 from public.audit_logs', 'hospital admin can read th
 -- Doctors
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
-select results_eq('select count(*)::int from public.patient_profiles', array[2],
-  'a verified doctor sees the identity of patients in their care');
+select results_eq('select count(*)::int from public.patient_profiles', array[3],
+  'a verified doctor sees the identity of patients in their care (Alice, Samuel, Esther)');
 select throws_ok($$insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decision, method)
                    values ('00000000-0000-4000-e000-000000000012', '00000000-0000-4000-a000-000000000011',
                            '00000000-0000-4000-b000-000000000001', 'verified', 'registry_lookup')$$,

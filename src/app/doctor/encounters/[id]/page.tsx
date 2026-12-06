@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   FileText,
+  FlaskConical,
   ListChecks,
   Lock,
   NotebookPen,
@@ -18,6 +19,8 @@ import { SelectField, TextAreaField, TextField } from "@/components/forms/form-c
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/layout/section-card";
+import { InvestigationList } from "@/components/record/investigation-list";
+import { OutcomeForm, OutcomeList } from "@/components/record/outcomes";
 import { Button } from "@/components/ui/button";
 import { requestTime } from "@/lib/appointments";
 import { requireWorkspace } from "@/lib/auth/session";
@@ -30,6 +33,7 @@ import {
   markReportReviewed,
   removeEncounterItem,
 } from "@/server/actions/clinical";
+import { orderInvestigation } from "@/server/actions/record";
 
 export const metadata = { title: "Visit record" };
 
@@ -41,7 +45,11 @@ export default async function EncounterPage({
   const [{ id }, { done }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [t, format] = await Promise.all([getTranslations("clinical"), getFormatter()]);
+  const [t, tr, format] = await Promise.all([
+    getTranslations("clinical"),
+    getTranslations("record"),
+    getFormatter(),
+  ]);
 
   // RLS: a draft only for its author; a signed record with an open chart
   // session (own hospital, or another hospital's under consent).
@@ -81,7 +89,10 @@ export default async function EncounterPage({
       .gt("expires_at", nowIso)
       .limit(1)
       .maybeSingle(),
-    loadClinicalRecord(supabase, row.patient_id),
+    loadClinicalRecord(supabase, row.patient_id, {
+      audience: "doctor",
+      hospitalId: row.hospital_id,
+    }),
     supabase.from("reported_allergies").select("substance").eq("patient_id", row.patient_id),
   ]);
   const all: EncounterWithItems[] = [
@@ -95,6 +106,10 @@ export default async function EncounterPage({
   const title = patient?.full_name ?? t("visitRecord");
   const description = [patient?.record_number, e.hospitalName].filter(Boolean).join(" · ");
   const editable = e.status === "draft" && e.doctor_id === viewer.userId && !!session;
+  // Tests and outcomes belong to the visit across its versions (D32, D37).
+  const current = record.visits.find((v) => v.id === e.id || v.previous.some((p) => p.id === e.id));
+  const versionIds = new Set(current ? [current.id, ...current.previous.map((p) => p.id)] : [e.id]);
+  const tests = record.investigations.filter((i) => versionIds.has(i.encounter_id));
   const knownAllergies = [
     ...record.allergies.map((a) => a.substance),
     ...(reported ?? []).map((r) => `${r.substance} (${t("patientReportedShort")})`),
@@ -132,8 +147,26 @@ export default async function EncounterPage({
             <p className="text-muted-foreground text-sm">{t("supersededVersion")}</p>
           )}
           <SectionCard title={t("visitRecord")} icon={Stethoscope}>
-            <EncounterRecord encounter={e} audience="doctor" />
+            <div className="space-y-4">
+              <EncounterRecord encounter={e} audience="doctor" />
+              <OutcomeList
+                outcomes={record.outcomes.filter((o) => versionIds.has(o.encounter_id))}
+              />
+              {e.status === "signed" && session && (
+                <OutcomeForm encounterId={e.id} audience="doctor" />
+              )}
+            </div>
           </SectionCard>
+          {tests.length > 0 && (
+            <SectionCard title={tr("tests")} icon={FlaskConical}>
+              <InvestigationList
+                investigations={tests}
+                audience="doctor"
+                hospitalId={session ? row.hospital_id : undefined}
+                signedEncounterIds={versionIds}
+              />
+            </SectionCard>
+          )}
           {e.status === "signed" && session && (
             <SectionCard title={t("amendTitle")} icon={NotebookPen}>
               <p className="text-muted-foreground mb-4 text-sm">{t("amendBody")}</p>
@@ -327,6 +360,57 @@ export default async function EncounterPage({
             <PrescriptionForm encounterId={e.id} />
           </SectionCard>
 
+          <SectionCard title={tr("tests")} icon={FlaskConical}>
+            {tests.filter((i) => i.encounter_id === e.id).length > 0 && (
+              <ul className="mb-4 space-y-2 text-sm">
+                {tests
+                  .filter((i) => i.encounter_id === e.id)
+                  .map((i) => (
+                    <li key={i.id} className="flex items-start justify-between gap-2">
+                      <span>
+                        <span className="font-medium">{i.name}</span>
+                        <span className="text-muted-foreground"> · {tr(`testKind.${i.kind}`)}</span>
+                      </span>
+                      <RemoveButton
+                        encounterId={e.id}
+                        kind="investigation"
+                        itemId={i.id}
+                        label={t("remove")}
+                      />
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {tests.some((i) => i.encounter_id !== e.id) && (
+              <p className="text-muted-foreground mb-3 text-xs">{tr("testsOnEarlierVersion")}</p>
+            )}
+            <ActionForm
+              action={orderInvestigation}
+              submitLabel={tr("orderTest")}
+              submitVariant="outline"
+            >
+              <input type="hidden" name="encounterId" value={e.id} />
+              <TextField
+                name="name"
+                id="test-name"
+                label={tr("testName")}
+                required
+                maxLength={200}
+              />
+              <SelectField
+                name="kind"
+                id="test-kind"
+                label={tr("testKindLabel")}
+                defaultValue="laboratory"
+                options={(["laboratory", "imaging", "other"] as const).map((k) => ({
+                  value: k,
+                  label: tr(`testKind.${k}`),
+                }))}
+              />
+              <TextField name="notes" id="test-notes" label={tr("testNotes")} maxLength={1000} />
+            </ActionForm>
+          </SectionCard>
+
           <details className="text-sm">
             <summary className="text-destructive cursor-pointer font-medium select-none hover:underline">
               {t("discardTitle")}
@@ -359,7 +443,7 @@ function RemoveButton({
   label,
 }: {
   encounterId: string;
-  kind: "diagnosis" | "prescription";
+  kind: "diagnosis" | "prescription" | "investigation";
   itemId: string;
   label: string;
 }) {
