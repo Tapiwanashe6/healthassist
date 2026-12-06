@@ -205,7 +205,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - [x] (c) Other hospitals' records need consent; own records survive revocation
 - [x] (d) Admins read nothing clinical
 - [x] (e) RLS and pgTAP coverage on every new table; every change audited
-- [ ] CI on GitHub passes for `phase-5-doctor-workspace`
+- [x] CI on GitHub passes for `phase-5-doctor-workspace` (2026-12-06, [run 47667055129](https://github.com/Tapiwanashe6/healthassist/actions/runs/47667055129))
 
 ### Known limitations and things to review
 
