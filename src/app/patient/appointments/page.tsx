@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, History } from "lucide-react";
+import { Bot, CalendarDays, CalendarPlus, History } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { CancelAppointment } from "@/components/appointments/cancel-appointment";
@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { OPEN_STATUSES, requestTime } from "@/lib/appointments";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { ActionForm } from "@/components/forms/action-form";
 import { cancelMyAppointment } from "@/server/actions/appointments";
+import { startPreConsultation } from "@/server/actions/pre-consultation";
 
 export const metadata = { title: "Appointments" };
 
@@ -20,7 +22,11 @@ export default async function PatientAppointmentsPage({
   await requireWorkspace("patient");
   const { done } = await searchParams;
   const supabase = await createClient();
-  const [t, format] = await Promise.all([getTranslations("appointments"), getFormatter()]);
+  const [t, tPc, format] = await Promise.all([
+    getTranslations("appointments"),
+    getTranslations("preConsultation"),
+    getFormatter(),
+  ]);
 
   // Scoped in the database to the signed-in patient.
   const { data: rows, error } = await supabase.rpc("get_my_appointments");
@@ -49,6 +55,12 @@ export default async function PatientAppointmentsPage({
       {(done === "booked" || done === "requested") && (
         <p role="status" className="bg-success-soft text-success mb-6 rounded-lg px-4 py-3 text-sm">
           {t(done === "booked" ? "bookedNotice" : "requestedNotice")}
+        </p>
+      )}
+
+      {done === "ai_withdrawn" && (
+        <p role="status" className="bg-success-soft text-success mb-6 rounded-lg px-4 py-3 text-sm">
+          {tPc("withdrawnNotice")}
         </p>
       )}
 
@@ -98,6 +110,23 @@ export default async function PatientAppointmentsPage({
                         {a.reason}
                       </p>
                     )}
+                    <PrepareLink
+                      appointmentId={a.id}
+                      preConsultationId={a.pre_consultation_id}
+                      status={a.pre_consultation_status}
+                      eligible={
+                        a.status === "requested" ||
+                        (a.status === "scheduled" && !!a.starts_at && Date.parse(a.starts_at) > now)
+                      }
+                      labels={{
+                        prepare: tPc("prepare"),
+                        hint: tPc("prepareHint"),
+                        continue: tPc("continue"),
+                        review: tPc("reviewSummary"),
+                        shared: tPc("sharedWithDoctor"),
+                        urgent: tPc("urgentStopped"),
+                      }}
+                    />
                     {canCancel && (
                       <CancelAppointment appointmentId={a.id} action={cancelMyAppointment} />
                     )}
@@ -156,4 +185,58 @@ function sortKey(a: {
   created_at: string;
 }) {
   return Date.parse(a.starts_at ?? a.preferred_date ?? a.created_at);
+}
+
+type PcStatus = "in_progress" | "urgent" | "report_ready" | "shared" | "abandoned";
+
+/** Entry to the AI pre-consultation for one upcoming appointment. */
+function PrepareLink({
+  appointmentId,
+  preConsultationId,
+  status,
+  eligible,
+  labels,
+}: {
+  appointmentId: string;
+  preConsultationId: string | null;
+  status: PcStatus | null;
+  eligible: boolean;
+  labels: Record<"prepare" | "hint" | "continue" | "review" | "shared" | "urgent", string>;
+}) {
+  if (preConsultationId && status) {
+    const [href, label] =
+      status === "report_ready" || status === "shared"
+        ? [
+            `/patient/pre-consultations/${preConsultationId}/report`,
+            labels[status === "shared" ? "shared" : "review"],
+          ]
+        : [
+            `/patient/pre-consultations/${preConsultationId}`,
+            labels[status === "urgent" ? "urgent" : "continue"],
+          ];
+    return (
+      <Link
+        href={href}
+        className="text-brand-blue inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+      >
+        <Bot className="size-4" aria-hidden="true" />
+        {label}
+      </Link>
+    );
+  }
+  if (!eligible) return null;
+  return (
+    <div className="bg-secondary/60 space-y-2 rounded-lg p-3">
+      <p className="text-muted-foreground text-sm">{labels.hint}</p>
+      <ActionForm
+        action={startPreConsultation}
+        submitLabel={labels.prepare}
+        submitVariant="outline"
+        inlineSubmit
+        className="space-y-2"
+      >
+        <input type="hidden" name="appointmentId" value={appointmentId} />
+      </ActionForm>
+    </div>
+  );
 }

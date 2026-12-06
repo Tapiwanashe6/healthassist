@@ -3,6 +3,7 @@ import { AppointmentStatusBadge } from "@/components/appointments/appointment-st
 import { ActionForm } from "@/components/forms/action-form";
 import { requestTime, type AppointmentStatus } from "@/lib/appointments";
 import { updateAppointmentStatusAsDoctor } from "@/server/actions/appointments";
+import { openSharedReport } from "@/server/actions/pre-consultation";
 
 export type DoctorAppointment = {
   id: string;
@@ -15,6 +16,10 @@ export type DoctorAppointment = {
   ends_at: string;
   status: AppointmentStatus;
   reason: string | null;
+  hospital_id?: string;
+  patient_id?: string;
+  /** The pre-consultation the patient shared for this appointment (if still shared). */
+  shared_report_id?: string | null;
 };
 
 /** The doctor's own appointments, with the visit actions they may take. */
@@ -27,7 +32,11 @@ export async function DoctorAppointmentList({
   showDate?: boolean;
   actions?: boolean;
 }) {
-  const [t, format] = await Promise.all([getTranslations("appointments"), getFormatter()]);
+  const [t, tPc, format] = await Promise.all([
+    getTranslations("appointments"),
+    getTranslations("preConsultation"),
+    getFormatter(),
+  ]);
   const now = requestTime();
   return (
     <ul className="divide-y">
@@ -69,6 +78,19 @@ export async function DoctorAppointmentList({
               </div>
               <AppointmentStatusBadge status={a.status} />
             </div>
+            {a.shared_report_id && a.patient_id && a.hospital_id && (
+              <ActionForm
+                action={openSharedReport}
+                submitLabel={tPc("doctorOpen")}
+                submitVariant="outline"
+                inlineSubmit
+                className="space-y-0"
+              >
+                <input type="hidden" name="preConsultationId" value={a.shared_report_id} />
+                <input type="hidden" name="patientId" value={a.patient_id} />
+                <input type="hidden" name="hospitalId" value={a.hospital_id} />
+              </ActionForm>
+            )}
             {actions && (next || canNoShow) && (
               <div className="flex flex-wrap gap-2">
                 {next && (

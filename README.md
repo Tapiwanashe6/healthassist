@@ -57,6 +57,7 @@ Seeded record numbers: Alice `HA-AXR7K2M9`, Samuel `HA-SMH4P8Q3`, Diane `HA-DGN5
 ```bash
 pnpm check              # format + lint + typecheck + unit + database tests
 pnpm build && pnpm test:e2e
+pnpm eval               # AI evaluations against the real model (needs OPENAI_API_KEY; never in CI)
 ```
 
 `pnpm check` runs Prettier, ESLint, TypeScript, Vitest and pgTAP. Run it on a freshly reset database (`pnpm db:reset`): the e2e suite adds accounts and patients, which changes the counts some database tests expect.
@@ -65,5 +66,6 @@ pnpm build && pnpm test:e2e
 
 - The seed accounts, their password and the keys printed by `pnpm db:status` belong to the **local, throwaway** Supabase stack. They are well-known development values and grant nothing anywhere else.
 - `supabase/seed.sql` is only loaded by `pnpm db:reset` on the local stack (and on CI's throwaway stack); `supabase db push` never runs it. Never load it into a hosted project.
+- The AI pre-consultation reads `OPENAI_API_KEY` from `.env.local` (server-only). CI and end-to-end tests set `AI_PROVIDER=mock`, a deterministic test model that needs no key.
 - CI uses no repository secrets. It fails the build if anything resembling a real key (`sb_secret_…`, an OpenAI key, or a filled-in `SUPABASE_SECRET_KEY=` / `OPENAI_API_KEY=`) is committed.
 - Production keys live only in the hosting provider's environment settings, never in the repository.

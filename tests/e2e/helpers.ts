@@ -39,3 +39,24 @@ export async function latestEmailLink(to: string): Promise<string> {
   }
   throw new Error(`No email for ${to}`);
 }
+
+/** Registers a new fictional patient account through the UI (email confirmation via Mailpit). */
+export async function registerPatientAccount(page: Page, fullName: string, email: string) {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/check-email$/);
+  await page.goto(await latestEmailLink(email));
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByRole("heading", { name: "Before you continue" })).toBeVisible();
+  for (const box of await page.getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: "Accept and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Your health profile" })).toBeVisible();
+  await page.getByLabel("Date of birth", { exact: true }).fill("1993-02-11");
+  await page.getByLabel("Sex assigned at birth").selectOption("female");
+  await page.getByRole("button", { name: "Create my profile" }).click();
+  await expect(page).toHaveURL(/\/patient$/);
+}

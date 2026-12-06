@@ -23,6 +23,48 @@ export type Database = {
   };
   public: {
     Tables: {
+      ai_usage_events: {
+        Row: {
+          cost_micro_usd: number;
+          created_at: string;
+          id: number;
+          input_tokens: number;
+          model: string;
+          output_tokens: number;
+          pre_consultation_id: string | null;
+          purpose: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_micro_usd?: number;
+          created_at?: string;
+          id?: never;
+          input_tokens?: number;
+          model: string;
+          output_tokens?: number;
+          pre_consultation_id?: string | null;
+          purpose: string;
+        };
+        Update: {
+          cost_micro_usd?: number;
+          created_at?: string;
+          id?: never;
+          input_tokens?: number;
+          model?: string;
+          output_tokens?: number;
+          pre_consultation_id?: string | null;
+          purpose?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_events_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments: {
         Row: {
           cancellation_reason: string | null;
@@ -1340,6 +1382,198 @@ export type Database = {
           },
         ];
       };
+      pre_consultation_messages: {
+        Row: {
+          content: string;
+          content_en: string | null;
+          created_at: string;
+          guard_result: string | null;
+          id: number;
+          pre_consultation_id: string;
+          role: Database["public"]["Enums"]["pre_consultation_role"];
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          content_en?: string | null;
+          created_at?: string;
+          guard_result?: string | null;
+          id?: never;
+          pre_consultation_id: string;
+          role: Database["public"]["Enums"]["pre_consultation_role"];
+        };
+        Update: {
+          content?: string;
+          content_en?: string | null;
+          created_at?: string;
+          guard_result?: string | null;
+          id?: never;
+          pre_consultation_id?: string;
+          role?: Database["public"]["Enums"]["pre_consultation_role"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pre_consultation_messages_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pre_consultation_reports: {
+        Row: {
+          author: Database["public"]["Enums"]["report_author"];
+          content: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          model: string | null;
+          pre_consultation_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          author: Database["public"]["Enums"]["report_author"];
+          content: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string | null;
+          pre_consultation_id: string;
+          version: number;
+        };
+        Update: {
+          author?: Database["public"]["Enums"]["report_author"];
+          content?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string | null;
+          pre_consultation_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pre_consultation_reports_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pre_consultation_reports_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pre_consultations: {
+        Row: {
+          appointment_id: string;
+          consent_id: string | null;
+          created_by: string;
+          hospital_id: string;
+          id: string;
+          intake_state: NonNullable<Json>;
+          locale: string;
+          model: string | null;
+          patient_id: string;
+          patient_turns: number;
+          prompt_version: string | null;
+          report_generations: number;
+          shared_at: string | null;
+          shared_report_id: string | null;
+          started_at: string;
+          status: Database["public"]["Enums"]["pre_consultation_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          consent_id?: string | null;
+          created_by: string;
+          hospital_id: string;
+          id?: string;
+          intake_state?: NonNullable<Json>;
+          locale?: string;
+          model?: string | null;
+          patient_id: string;
+          patient_turns?: number;
+          prompt_version?: string | null;
+          report_generations?: number;
+          shared_at?: string | null;
+          shared_report_id?: string | null;
+          started_at?: string;
+          status?: Database["public"]["Enums"]["pre_consultation_status"];
+          updated_at?: string;
+        };
+        Update: {
+          appointment_id?: string;
+          consent_id?: string | null;
+          created_by?: string;
+          hospital_id?: string;
+          id?: string;
+          intake_state?: NonNullable<Json>;
+          locale?: string;
+          model?: string | null;
+          patient_id?: string;
+          patient_turns?: number;
+          prompt_version?: string | null;
+          report_generations?: number;
+          shared_at?: string | null;
+          shared_report_id?: string | null;
+          started_at?: string;
+          status?: Database["public"]["Enums"]["pre_consultation_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pre_consultations_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pre_consultations_consent_id_fkey";
+            columns: ["consent_id"];
+            isOneToOne: false;
+            referencedRelation: "sharing_consents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pre_consultations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pre_consultations_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pre_consultations_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pre_consultations_shared_report_fk";
+            columns: ["shared_report_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultation_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -1460,6 +1694,233 @@ export type Database = {
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reported_allergies: {
+        Row: {
+          created_at: string;
+          id: string;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          reaction: string | null;
+          report_id: string;
+          substance: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          reaction?: string | null;
+          report_id: string;
+          substance: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          patient_id?: string;
+          patient_quote?: string;
+          pre_consultation_id?: string;
+          reaction?: string | null;
+          report_id?: string;
+          substance?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reported_allergies_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_allergies_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_allergies_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultation_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reported_conditions: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          report_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          report_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          patient_id?: string;
+          patient_quote?: string;
+          pre_consultation_id?: string;
+          report_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reported_conditions_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_conditions_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_conditions_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultation_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reported_medications: {
+        Row: {
+          created_at: string;
+          how_taken: string | null;
+          id: string;
+          name: string;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          report_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          how_taken?: string | null;
+          id?: string;
+          name: string;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          report_id: string;
+        };
+        Update: {
+          created_at?: string;
+          how_taken?: string | null;
+          id?: string;
+          name?: string;
+          patient_id?: string;
+          patient_quote?: string;
+          pre_consultation_id?: string;
+          report_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reported_medications_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_medications_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_medications_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultation_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reported_symptoms: {
+        Row: {
+          body_region: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          onset: string | null;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          report_id: string;
+          severity: Database["public"]["Enums"]["symptom_severity"];
+        };
+        ComputedFields: never;
+        Insert: {
+          body_region?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          onset?: string | null;
+          patient_id: string;
+          patient_quote: string;
+          pre_consultation_id: string;
+          report_id: string;
+          severity?: Database["public"]["Enums"]["symptom_severity"];
+        };
+        Update: {
+          body_region?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          onset?: string | null;
+          patient_id?: string;
+          patient_quote?: string;
+          pre_consultation_id?: string;
+          report_id?: string;
+          severity?: Database["public"]["Enums"]["symptom_severity"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reported_symptoms_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_symptoms_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reported_symptoms_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultation_reports";
             referencedColumns: ["id"];
           },
         ];
@@ -1683,6 +2144,62 @@ export type Database = {
           },
         ];
       };
+      urgent_flags: {
+        Row: {
+          code: string;
+          created_at: string;
+          detail: string | null;
+          hospital_id: string;
+          id: string;
+          patient_id: string;
+          pre_consultation_id: string;
+          source: Database["public"]["Enums"]["urgent_flag_source"];
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          detail?: string | null;
+          hospital_id: string;
+          id?: string;
+          patient_id: string;
+          pre_consultation_id: string;
+          source: Database["public"]["Enums"]["urgent_flag_source"];
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          detail?: string | null;
+          hospital_id?: string;
+          id?: string;
+          patient_id?: string;
+          pre_consultation_id?: string;
+          source?: Database["public"]["Enums"]["urgent_flag_source"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "urgent_flags_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "urgent_flags_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "urgent_flags_pre_consultation_id_fkey";
+            columns: ["pre_consultation_id"];
+            isOneToOne: false;
+            referencedRelation: "pre_consultations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       clinician_directory: {
@@ -1782,6 +2299,7 @@ export type Database = {
       };
     };
     Functions: {
+      accept_ai_processing: { Args: Record<PropertyKey, never>; Returns: string };
       accept_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
       add_doctor_schedule: {
         Args: {
@@ -1796,6 +2314,53 @@ export type Database = {
           p_weekdays: number[];
         };
         Returns: string[];
+      };
+      ai_record_turn: {
+        Args: {
+          p_cost_micro_usd: number;
+          p_guard_result: string;
+          p_input_tokens: number;
+          p_intake_state: Json;
+          p_model: string;
+          p_output_tokens: number;
+          p_patient_message_en: string;
+          p_patient_message_id: number;
+          p_pre_consultation_id: string;
+          p_prompt_version: string;
+          p_reply: string;
+          p_reply_en: string;
+        };
+        Returns: number;
+      };
+      ai_record_urgent: {
+        Args: {
+          p_code: string;
+          p_cost_micro_usd?: number;
+          p_detail: string;
+          p_input_tokens?: number;
+          p_message: string;
+          p_model?: string;
+          p_output_tokens?: number;
+          p_pre_consultation_id: string;
+          p_source: Database["public"]["Enums"]["urgent_flag_source"];
+        };
+        Returns: undefined;
+      };
+      ai_save_report: {
+        Args: {
+          p_content: Json;
+          p_cost_micro_usd: number;
+          p_input_tokens: number;
+          p_model: string;
+          p_output_tokens: number;
+          p_pre_consultation_id: string;
+        };
+        Returns: number;
+      };
+      ai_usage_today_micro_usd: { Args: Record<PropertyKey, never>; Returns: number };
+      append_patient_message: {
+        Args: { p_content: string; p_pre_consultation_id: string };
+        Returns: number;
       };
       book_appointment: {
         Args: {
@@ -1871,9 +2436,11 @@ export type Database = {
           hospital_id: string;
           hospital_name: string;
           id: string;
+          patient_id: string;
           patient_name: string;
           reason: string;
           record_number: string;
+          shared_report_id: string;
           starts_at: string;
           status: Database["public"]["Enums"]["appointment_status"];
           timezone: string;
@@ -1959,6 +2526,8 @@ export type Database = {
           hospital_id: string;
           hospital_name: string;
           id: string;
+          pre_consultation_id: string;
+          pre_consultation_status: Database["public"]["Enums"]["pre_consultation_status"];
           preferred_date: string;
           preferred_period: Database["public"]["Enums"]["day_period"];
           reason: string;
@@ -1997,6 +2566,7 @@ export type Database = {
           status: Database["public"]["Enums"]["consent_status"];
         }[];
       };
+      get_pre_consultation_report: { Args: { p_pre_consultation_id: string }; Returns: Json };
       get_sharing_recipients: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2100,6 +2670,10 @@ export type Database = {
         Returns: undefined;
       };
       revoke_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
+      save_report_edit: {
+        Args: { p_content: Json; p_pre_consultation_id: string };
+        Returns: number;
+      };
       schedule_appointment: {
         Args: {
           p_appointment_id: string;
@@ -2119,6 +2693,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      share_pre_consultation_report: {
+        Args: { p_policy_id: string; p_pre_consultation_id: string };
+        Returns: string;
+      };
+      start_pre_consultation: {
+        Args: { p_appointment_id: string; p_locale?: string };
+        Returns: string;
+      };
       submit_doctor_licence: {
         Args: {
           p_authority_id: string;
@@ -2136,6 +2718,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      withdraw_ai_processing: { Args: Record<PropertyKey, never>; Returns: undefined };
     };
     Enums: {
       access_basis: "consent" | "own_hospital" | "emergency";
@@ -2164,6 +2747,8 @@ export type Database = {
       membership_status: "invited" | "active" | "suspended";
       policy_action: "accepted" | "withdrawn";
       policy_kind: "terms" | "privacy" | "ai_processing" | "record_sharing";
+      pre_consultation_role: "patient" | "assistant" | "notice";
+      pre_consultation_status: "in_progress" | "urgent" | "report_ready" | "shared" | "abandoned";
       record_resource_type:
         | "pre_consultation_report"
         | "encounter"
@@ -2173,7 +2758,10 @@ export type Database = {
         | "document"
         | "allergy"
         | "treatment_outcome";
+      report_author: "ai" | "patient";
       sex_at_birth: "female" | "male" | "intersex" | "prefer_not_to_say";
+      symptom_severity: "mild" | "moderate" | "severe" | "unknown";
+      urgent_flag_source: "rule" | "model";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2318,6 +2906,8 @@ export const Constants = {
       membership_status: ["invited", "active", "suspended"],
       policy_action: ["accepted", "withdrawn"],
       policy_kind: ["terms", "privacy", "ai_processing", "record_sharing"],
+      pre_consultation_role: ["patient", "assistant", "notice"],
+      pre_consultation_status: ["in_progress", "urgent", "report_ready", "shared", "abandoned"],
       record_resource_type: [
         "pre_consultation_report",
         "encounter",
@@ -2328,7 +2918,10 @@ export const Constants = {
         "allergy",
         "treatment_outcome",
       ],
+      report_author: ["ai", "patient"],
       sex_at_birth: ["female", "male", "intersex", "prefer_not_to_say"],
+      symptom_severity: ["mild", "moderate", "severe", "unknown"],
+      urgent_flag_source: ["rule", "model"],
     },
   },
 } as const;

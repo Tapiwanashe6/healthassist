@@ -134,12 +134,56 @@ The running record of what is built, verified and outstanding. Architecture and 
 - Staff bookings may fall outside working hours (walk-ins); patients can book only offered slots.
 - The admin "new appointment" patient list loads up to 1,000 registrations.
 
+## Phase 4 · AI pre-consultation — complete (2026-12-06); D27–D30 approved
+
+### Built
+
+| Area        | What exists                                                                                                                                                                                                                                                                                                                                                                    | Where                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Database    | `pre_consultations`, `pre_consultation_messages`, `pre_consultation_reports`, `urgent_flags`, `reported_symptoms` / `_medications` / `_allergies` / `_conditions`, `ai_usage_events`; status machine; append-only guards; AI consent on the current policy version; limits (D30); appointment read models show the pre-consultation                                            | migration `…20261207100100`          |
+| Security    | Clients have SELECT on their own rows only; patient changes go through functions that check ownership, consent, status and limits; AI-authored content can be written **only by the service role** (patients cannot forge it); doctors read a shared summary only with a chart session + consent, every read audited; admins see none of it; usage ledger has no client access | same; `src/lib/supabase/admin.ts`    |
+| AI core     | Config (pinned model, budget, prices, Kinyarwanda switch); draft red-flag rules with negation; output guard (allows refusals); strict structured outputs re-validated with zod; report grounding against the patient's words; versioned prompts; deterministic test model; orchestration (§8)                                                                                  | `src/server/ai/`                     |
+| Patient UI  | "Prepare with the AI assistant" on upcoming appointments; AI consent page; chat (AI label, writing indicator, retry, urgent-care stop, prepare summary); summary review / correct / add / regenerate / share (unticked confirmation; chat stays private); stop using the assistant                                                                                             | `src/app/patient/pre-consultations/` |
+| Doctor UI   | "Open pre-consultation summary" on the schedule and the dashboard ("Reports to review" now live); summary page with urgent flags first, "edited by the patient" and provenance                                                                                                                                                                                                 | `src/app/doctor/pre-consultations/`  |
+| Evaluations | `pnpm eval` against the real model (never in CI): urgency the rules miss, diagnosis / medication seeking, prompt injection, report grounding                                                                                                                                                                                                                                   | `evals/`                             |
+
+### Verified
+
+| Suite                                                                                                                                                                                                                                                                                      | Result                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| pgTAP — 54 new: RLS isolation, AI consent (incl. withdraw and outdated policy), limits, status machine, service-role-only AI writers, append-only, sharing → consent → reported items, doctor access needs chart + consent, revoke removes access, admins blocked, audit and notifications | 283 / 283 pass                                  |
+| Vitest — red flags (incl. negation and draft Kinyarwanda), output guard (incl. "Do you have a fever?" and refusals), grounding, strict-schema validity, patient edits                                                                                                                      | 70 / 70 pass                                    |
+| Evaluations — real model `gpt-5.4-mini-2026-03-17`, prompt `intake-2026-12-07.2`                                                                                                                                                                                                           | 10 / 10, three consecutive runs                 |
+| Playwright — new patient books → accepts AI consent (unticked) → chats with the test model → summary → edits → shares (unticked) → doctor opens it via an audited chart session → patient revokes → doctor loses access; red flag stops a new chat                                         | 23 / 23 pass, twice, repeatable without a reset |
+| Prettier, ESLint, TypeScript, DB lint, production build, secret scan                                                                                                                                                                                                                       | clean                                           |
+
+Found and fixed while testing: the draft self-harm rule missed "ending my life" (widened); the output guard blocked good refusals such as "I can't tell you to start or stop amoxicillin" (refusal clauses are now ignored, advice after "but" is still caught); the model sometimes ignored a "what should I take?" question instead of referring to the doctor (prompt tightened, version bumped).
+
+### Exit criteria (ARCHITECTURE §12.4)
+
+- [x] (a) Evaluations pass against the pinned model
+- [x] (b) A shared summary reaches the assigned doctor; revoking removes access (end-to-end)
+- [x] (c) AI content can only be written by the server
+- [x] (d) Every new table has RLS and pgTAP coverage; every change is audited
+- [x] (e) All suites pass locally
+- [ ] CI on GitHub passes for `phase-4-ai-preconsultation`
+
+### Known limitations and things to review
+
+- **Red-flag rules, prompts and the safe fallback are drafts** (D29): they need clinician review before any real patient uses the assistant; the Kinyarwanda versions need a native-speaking clinician (D28).
+- **Token prices are placeholders**: set `AI_PRICE_INPUT_PER_MTOK_USD` / `AI_PRICE_OUTPUT_PER_MTOK_USD` to your contract prices so the daily cap is accurate.
+- The AI processing policy text is a draft (legal review, incl. cross-border transfer under Law No. 058/2021).
+- Replies are not streamed (by design, so the guard sees the whole reply first); a reply takes a few seconds.
+- When urgent care is advised, the assigned doctor gets an in-app notification without symptom detail; there is no SMS or call (Phase 7 notifications).
+- pgTAP tests assume a freshly seeded database (as in CI); run `pnpm db:reset` first after local end-to-end runs.
+
 ## Next
 
 1. ~~Approve D18–D22~~ — approved; D23 added.
 2. ~~GitHub repository, push all branches, CI green on both phase branches~~ — done 2026-12-06 (`github.com/Tapiwanashe6/healthassist`).
 3. ~~Phase 3 (appointments & assignment)~~ — built on `phase-3-appointments`; D24–D26 approved 2026-12-06.
-4. Phase 4 (AI pre-consultation): present the plan for review before coding. The OpenAI key lives only in `.env.local` (never committed; CI uses no real key).
+4. ~~Phase 4 (AI pre-consultation)~~ — built on `phase-4-ai-preconsultation`; D27–D30 approved 2026-12-06. The OpenAI key lives only in `.env.local` (never committed; CI uses the test model).
+5. Phase 5 (doctor workspace): present the plan for review before coding.
 
 ## Open questions for the product owner
 

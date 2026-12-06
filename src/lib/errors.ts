@@ -78,6 +78,17 @@ const KNOWN = new Set([
   "schedule_overlaps",
   "invalid_schedule",
   "schedule_not_found",
+  "ai_consent_required",
+  "appointment_not_eligible",
+  "pre_consultation_not_found",
+  "pre_consultation_closed",
+  "invalid_message",
+  "session_limit_reached",
+  "hourly_limit_reached",
+  "report_not_ready",
+  "invalid_report",
+  "report_limit_reached",
+  "no_access",
 ]);
 
 export function errorKey(error: { message?: string; code?: string } | null | undefined): string {

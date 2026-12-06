@@ -46,9 +46,16 @@ export default async function DoctorDashboard() {
         .order("submitted_at", { ascending: false }),
       supabase.rpc("get_doctor_appointments", {
         p_from: new Date(requestTime() - 86400000).toISOString(),
-        p_to: new Date(requestTime() + 86400000).toISOString(),
+        p_to: new Date(requestTime() + 14 * 86400000).toISOString(),
       }),
     ]);
+  // Summaries patients have shared (and not revoked) for upcoming visits.
+  const reports = ((schedule ?? []) as DoctorAppointment[]).filter(
+    (a) =>
+      !!a.shared_report_id &&
+      ["scheduled", "checked_in", "in_progress"].includes(a.status) &&
+      Date.parse(a.ends_at) > requestTime(),
+  );
   const todays = ((schedule ?? []) as DoctorAppointment[]).filter(
     (a) =>
       a.status !== "cancelled" &&
@@ -117,7 +124,7 @@ export default async function DoctorDashboard() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t("statPatients")} value={patients.length} icon={Users} />
         <StatCard label={t("statToday")} value={todays.length} icon={CalendarClock} />
-        <StatCard label={t("statPendingReports")} value={0} icon={ClipboardList} />
+        <StatCard label={t("statPendingReports")} value={reports.length} icon={ClipboardList} />
         <StatCard label={t("statOpenCharts")} value={openCharts ?? 0} icon={FolderOpen} />
       </div>
 
@@ -141,7 +148,11 @@ export default async function DoctorDashboard() {
           )}
         </SectionCard>
         <SectionCard title={t("pendingReportsTitle")} icon={ClipboardList}>
-          <EmptyState icon={ClipboardList} title={t("pendingReportsEmpty")} />
+          {reports.length === 0 ? (
+            <EmptyState icon={ClipboardList} title={t("pendingReportsEmpty")} />
+          ) : (
+            <DoctorAppointmentList rows={reports} showDate actions={false} />
+          )}
         </SectionCard>
         <SectionCard title={t("patientsTitle")} icon={Users} className="lg:col-span-2">
           {patients.length === 0 ? (

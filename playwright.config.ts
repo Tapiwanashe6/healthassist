@@ -20,6 +20,8 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm start",
+    // The AI pre-consultation uses the deterministic test model in e2e tests.
+    env: { AI_PROVIDER: "mock" },
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

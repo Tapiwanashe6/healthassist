@@ -19,7 +19,8 @@
     "db:lint": "supabase db lint --level warning",
     "db:types": "supabase gen types typescript --local > src/types/database.ts && prettier --write src/types/database.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm db:test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "eval": "vitest run --config vitest.eval.config.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
