@@ -166,7 +166,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - [x] (c) AI content can only be written by the server
 - [x] (d) Every new table has RLS and pgTAP coverage; every change is audited
 - [x] (e) All suites pass locally
-- [ ] CI on GitHub passes for `phase-4-ai-preconsultation`
+- [x] CI on GitHub passes for `phase-4-ai-preconsultation` (2026-12-06, [run 47663381826](https://github.com/Tapiwanashe6/healthassist/actions/runs/47663381826))
 
 ### Known limitations and things to review
 
