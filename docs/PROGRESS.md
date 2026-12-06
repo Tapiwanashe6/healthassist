@@ -282,7 +282,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 
 - [x] (a) Database tests for the emergency rules, the request workflow and the RLS posture across all tables
 - [x] (b) End-to-end: emergency → patient → review → outcome; inbox; download; correction; accessibility on every workspace
-- [ ] CI on GitHub passes for `phase-7a-safety-rights`
+- [x] CI on GitHub passes for `phase-7a-safety-rights` (2026-12-06, [run 47693690464](https://github.com/Tapiwanashe6/healthassist/actions/runs/47693690464))
 
 ### Known limitations and things to review
 
