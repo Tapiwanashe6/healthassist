@@ -243,7 +243,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - [x] (c) Storage access follows the document row and consent; withdrawn documents hidden from clinicians
 - [x] (d) Admins read nothing clinical
 - [x] (e) RLS and pgTAP coverage on every new table; every change audited
-- [ ] CI on GitHub passes for `phase-6-longitudinal-record`
+- [x] CI on GitHub passes for `phase-6-longitudinal-record` (2026-12-06, [run 47689137544](https://github.com/Tapiwanashe6/healthassist/actions/runs/47689137544))
 
 ### Known limitations and things to review
 
