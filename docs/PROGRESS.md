@@ -319,7 +319,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 
 - [x] (a) Database tests for messaging, red flags, limits, administrator exclusion, body marks, metrics and suppression, and the RLS posture
 - [x] (b) End-to-end: messaging with notification; urgent advice; body marks to the doctor; examination marks; insights with suppression; accessibility on the new pages
-- [ ] CI on GitHub passes for `phase-7b-messaging-insights`
+- [x] CI on GitHub passes for `phase-7b-messaging-insights` (2026-12-06, [run 47697291958](https://github.com/Tapiwanashe6/healthassist/actions/runs/47697291958))
 
 ### Known limitations and things to review
 
