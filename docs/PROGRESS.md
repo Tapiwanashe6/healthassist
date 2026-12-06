@@ -125,7 +125,7 @@ The running record of what is built, verified and outstanding. Architecture and 
 - [x] (c) Every new table has RLS and pgTAP coverage
 - [x] (d) Every new page and Server Action re-checks the role
 - [x] (e) All suites pass locally
-- [ ] CI on GitHub for `phase-3-appointments`
+- [x] CI on GitHub passes for `phase-3-appointments` (2026-12-06, [run 47659925138](https://github.com/Tapiwanashe6/healthassist/actions/runs/47659925138))
 
 ### Known limitations
 
