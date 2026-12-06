@@ -10,9 +10,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // D16: dynamic by default; nothing that touches user or patient data is cached.
-  cacheComponents: true,
-  partialPrefetching: true,
+  // D16: nothing that touches user or patient data is cached. D45: every page
+  // renders per request so the CSP nonce reaches Next's scripts; partial
+  // prerendering (cacheComponents) would serve a shared shell without it.
   poweredByHeader: false,
   experimental: {
     // D38: documents up to 10 MB are uploaded through a Server Action (which

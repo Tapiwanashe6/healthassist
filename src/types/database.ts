@@ -514,6 +514,87 @@ export type Database = {
           },
         ];
       };
+      data_subject_requests: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          details: string;
+          due_at: string;
+          hospital_id: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["data_request_kind"];
+          patient_id: string;
+          resource_id: string | null;
+          resource_type: Database["public"]["Enums"]["record_resource_type"] | null;
+          responded_at: string | null;
+          responded_by: string | null;
+          response: string | null;
+          status: Database["public"]["Enums"]["data_request_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          details: string;
+          due_at: string;
+          hospital_id?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["data_request_kind"];
+          patient_id: string;
+          resource_id?: string | null;
+          resource_type?: Database["public"]["Enums"]["record_resource_type"] | null;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          response?: string | null;
+          status?: Database["public"]["Enums"]["data_request_status"];
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          details?: string;
+          due_at?: string;
+          hospital_id?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["data_request_kind"];
+          patient_id?: string;
+          resource_id?: string | null;
+          resource_type?: Database["public"]["Enums"]["record_resource_type"] | null;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          response?: string | null;
+          status?: Database["public"]["Enums"]["data_request_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "data_subject_requests_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "data_subject_requests_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "data_subject_requests_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "data_subject_requests_responded_by_fkey";
+            columns: ["responded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       departments: {
         Row: {
           active: boolean;
@@ -1476,6 +1557,7 @@ export type Database = {
           code: string;
           created_at: string;
           data_protection_authority: string | null;
+          data_request_days: number;
           default_locale: string;
           licensing_body: string | null;
           name: string;
@@ -1489,6 +1571,7 @@ export type Database = {
           code: string;
           created_at?: string;
           data_protection_authority?: string | null;
+          data_request_days?: number;
           default_locale: string;
           licensing_body?: string | null;
           name: string;
@@ -1501,6 +1584,7 @@ export type Database = {
           code?: string;
           created_at?: string;
           data_protection_authority?: string | null;
+          data_request_days?: number;
           default_locale?: string;
           licensing_body?: string | null;
           name?: string;
@@ -2831,6 +2915,45 @@ export type Database = {
           },
         ];
       };
+      retention_rules: {
+        Row: {
+          confirmed_by: string | null;
+          created_at: string;
+          id: string;
+          jurisdiction_code: string;
+          legal_basis: string;
+          record_kind: string;
+          retain_years: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          jurisdiction_code: string;
+          legal_basis: string;
+          record_kind: string;
+          retain_years?: number | null;
+        };
+        Update: {
+          confirmed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          jurisdiction_code?: string;
+          legal_basis?: string;
+          record_kind?: string;
+          retain_years?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "retention_rules_jurisdiction_code_fkey";
+            columns: ["jurisdiction_code"];
+            isOneToOne: false;
+            referencedRelation: "jurisdictions";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       sharing_consent_items: {
         Row: {
           consent_id: string;
@@ -3378,6 +3501,14 @@ export type Database = {
       };
       ai_usage_today_micro_usd: { Args: Record<PropertyKey, never>; Returns: number };
       amend_encounter: { Args: { p_encounter_id: string; p_reason: string }; Returns: string };
+      answer_data_request: {
+        Args: {
+          p_request_id: string;
+          p_response: string;
+          p_status: Database["public"]["Enums"]["data_request_status"];
+        };
+        Returns: undefined;
+      };
       append_patient_message: {
         Args: { p_content: string; p_pre_consultation_id: string };
         Returns: number;
@@ -3477,6 +3608,24 @@ export type Database = {
           timezone: string;
         }[];
       };
+      get_emergency_access_reviews: {
+        Args: { p_pending_only?: boolean };
+        Returns: {
+          closed_at: string;
+          doctor_name: string;
+          expires_at: string;
+          hospital_id: string;
+          hospital_name: string;
+          justification: string;
+          notes: string;
+          opened_at: string;
+          outcome: Database["public"]["Enums"]["emergency_review_outcome"];
+          record_number: string;
+          reviewed_at: string;
+          reviewer_name: string;
+          session_id: string;
+        }[];
+      };
       get_hospital_appointments: {
         Args: {
           p_appointment_id?: string;
@@ -3542,6 +3691,8 @@ export type Database = {
           justification: string;
           opened_at: string;
           reason: string;
+          review_outcome: Database["public"]["Enums"]["emergency_review_outcome"];
+          reviewed_at: string;
         }[];
       };
       get_my_appointments: {
@@ -3614,6 +3765,16 @@ export type Database = {
           id: string;
         }[];
       };
+      get_safety_counts: {
+        Args: { p_hospital_id?: string };
+        Returns: {
+          corrections_open: number;
+          corrections_overdue: number;
+          emergencies_unreviewed: number;
+          rights_open: number;
+          rights_overdue: number;
+        }[];
+      };
       get_sharing_recipients: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3643,8 +3804,13 @@ export type Database = {
         Args: { p_hospital_id: string; p_patient_id: string };
         Returns: string;
       };
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number };
       mark_pre_consultation_reviewed: { Args: { p_encounter_id: string }; Returns: undefined };
       open_document: { Args: { p_document_id: string }; Returns: string };
+      open_emergency_chart: {
+        Args: { p_hospital_id: string; p_justification: string; p_record_number: string };
+        Returns: string;
+      };
       open_patient_chart: {
         Args: {
           p_emergency?: boolean;
@@ -3708,6 +3874,7 @@ export type Database = {
         };
         Returns: string;
       };
+      record_my_data_export: { Args: Record<PropertyKey, never>; Returns: string };
       register_document: {
         Args: {
           p_category: Database["public"]["Enums"]["document_category"];
@@ -3778,6 +3945,14 @@ export type Database = {
           p_reason?: string;
         };
         Returns: Database["public"]["Enums"]["licence_status"];
+      };
+      review_emergency_access: {
+        Args: {
+          p_notes?: string;
+          p_outcome: Database["public"]["Enums"]["emergency_review_outcome"];
+          p_session_id: string;
+        };
+        Returns: string;
       };
       review_investigation_result: {
         Args: { p_comment?: string; p_result_id: string };
@@ -3850,6 +4025,16 @@ export type Database = {
         };
         Returns: string;
       };
+      submit_data_request: {
+        Args: {
+          p_details: string;
+          p_hospital_id?: string;
+          p_kind: Database["public"]["Enums"]["data_request_kind"];
+          p_resource_id?: string;
+          p_resource_type?: Database["public"]["Enums"]["record_resource_type"];
+        };
+        Returns: string;
+      };
       submit_doctor_licence: {
         Args: {
           p_authority_id: string;
@@ -3888,6 +4073,8 @@ export type Database = {
       consent_purpose: "treatment";
       consent_scope: "full_history" | "selected";
       consent_status: "active" | "revoked";
+      data_request_kind: "access" | "correction" | "erasure" | "objection";
+      data_request_status: "open" | "completed" | "declined";
       day_period: "morning" | "afternoon" | "any";
       diagnosis_status: "provisional" | "confirmed" | "ruled_out";
       document_category: "lab_report" | "imaging" | "letter" | "discharge_summary" | "other";
@@ -4055,6 +4242,8 @@ export const Constants = {
       consent_purpose: ["treatment"],
       consent_scope: ["full_history", "selected"],
       consent_status: ["active", "revoked"],
+      data_request_kind: ["access", "correction", "erasure", "objection"],
+      data_request_status: ["open", "completed", "declined"],
       day_period: ["morning", "afternoon", "any"],
       diagnosis_status: ["provisional", "confirmed", "ruled_out"],
       document_category: ["lab_report", "imaging", "letter", "discharge_summary", "other"],

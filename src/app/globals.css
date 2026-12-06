@@ -25,8 +25,8 @@
   --accent: #e8f0fa;
   --accent-foreground: #0f2a4a;
 
-  --brand-blue: #3b82c4;
-  --success: #1f8a5b;
+  --brand-blue: #2a6aa8; /* 5.3:1 on the page background (WCAG AA, D45) */
+  --success: #17704a; /* 5.4:1 on success-soft (WCAG AA, D45) */
   --success-soft: #e6f4ed;
   --warning: #9a6200;
   --warning-soft: #fdf3e1;

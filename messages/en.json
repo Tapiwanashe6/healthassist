@@ -58,7 +58,13 @@
     "verification": "Verification queue",
     "verifiers": "Licence officers",
     "schedules": "Working hours",
-    "record": "My record"
+    "record": "My record",
+    "notifications": "Notifications",
+    "emergency": "Emergency access",
+    "requests": "Correction requests",
+    "emergencyReviews": "Emergency reviews",
+    "dataRequests": "Data requests",
+    "privacy": "My data"
   },
   "provenance": {
     "patient_reported": "Patient-reported",
@@ -251,7 +257,14 @@
     "revokeSubmit": "Stop sharing",
     "revokedSuccess": "You have stopped sharing. Access has ended.",
     "openNow": "Open now",
-    "expiredOn": "Expired {date}"
+    "expiredOn": "Expired {date}",
+    "reviewOutcome": {
+      "pending": "Awaiting administrator review",
+      "justified": "Reviewed: justified",
+      "unjustified": "Reviewed: not justified",
+      "needs_follow_up": "Reviewed: needs follow-up"
+    },
+    "emergencyExplainer": "Emergency access lets a doctor read your record without your permission when you cannot give it. It is read-only, lasts at most an hour, and an administrator reviews every case."
   },
   "doctor": {
     "greeting": "Good day, {name}",
@@ -574,7 +587,19 @@
     "allergy_not_found": "That allergy isn't available to you.",
     "allergy_already_changed": "This allergy has already been marked.",
     "withdraw_confirmation_required": "Tick the box to confirm.",
-    "outcome_rating_required": "Choose how things are going."
+    "outcome_rating_required": "Choose how things are going.",
+    "patient_not_registered_here": "No patient with that record number is registered at this hospital.",
+    "emergency_justification_required": "Explain the emergency in at least 20 characters.",
+    "emergency_limit_reached": "You have used your 3 emergency openings for the last 24 hours. Ask a colleague or an administrator.",
+    "emergency_session_not_found": "This emergency access could not be found, or you cannot review it.",
+    "cannot_review_own_emergency": "You cannot review an emergency access you opened yourself.",
+    "emergency_review_notes_required": "Add notes (at least 10 characters) when the access was not justified or needs follow-up.",
+    "emergency_already_reviewed": "This emergency access has already been reviewed.",
+    "data_request_details_required": "Describe your request in at least 10 characters.",
+    "hospital_not_holding_records": "Choose a hospital where you are registered.",
+    "data_request_not_found": "This request could not be found, or you cannot answer it.",
+    "data_request_closed": "This request has already been answered.",
+    "data_request_response_required": "Write an answer for the patient. Refusing erasure or objection must state the legal reason (at least 20 characters)."
   },
   "licence": {
     "status": {
@@ -1302,5 +1327,142 @@
     },
     "pastAllergies": "{count, plural, one {No longer active (#)} other {No longer active (#)}}",
     "allergyChanged": "Allergy updated."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Updates about your account. Details stay inside HealthAssist: open each one to see it.",
+    "empty": "You have no notifications.",
+    "markAllRead": "Mark all as read",
+    "allRead": "All notifications marked as read.",
+    "open": "Open",
+    "unread": "Unread",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "types": {
+      "appointment": "Appointment update: {status}",
+      "appointmentAt": "Appointment at {hospital}: {status}",
+      "encounter_signed": "A visit record was added to your record",
+      "encounter_amended": "A visit record was corrected",
+      "result_released": "A test result is ready to view",
+      "invitation_received": "You were invited to join {hospital}",
+      "invitation_accepted": "An invitation you sent was accepted",
+      "licence": "Licence update: {status}",
+      "licence_verifier_granted": "You can now verify licences",
+      "registered_at_hospital": "You were registered at {hospital}",
+      "pre_consultation_shared": "A pre-consultation summary was shared with you",
+      "pre_consultation_urgent": "A patient's pre-consultation was flagged as urgent",
+      "emergency_opened": "Emergency access to your record at {hospital}",
+      "emergency_review_needed": "Emergency access at {hospital} needs review",
+      "emergency_reviewed": "An emergency access was reviewed: {outcome}",
+      "data_request_received": "New data-protection request ({kind})",
+      "data_request_answered": "Your {kind} request was answered: {status}",
+      "other": "Update"
+    }
+  },
+  "emergency": {
+    "title": "Emergency access",
+    "subtitle": "Open a patient's record without a care relationship when they cannot consent and delay would harm them.",
+    "rulesTitle": "Before you continue",
+    "rules": [
+      "Only for patients registered at your hospital, using the record number on their HealthAssist card.",
+      "Read-only. To write, a care relationship and a normal chart opening are needed.",
+      "Lasts the hospital's emergency window (usually 60 minutes). At most 3 openings per 24 hours.",
+      "The patient is told at once and sees your justification. An administrator reviews every case."
+    ],
+    "hospital": "Hospital",
+    "recordNumber": "Patient record number",
+    "recordNumberHint": "For example HA-ABCD2345",
+    "justification": "Why is this an emergency?",
+    "justificationHint": "At least 20 characters. The patient and an administrator will read this.",
+    "submit": "Open emergency access",
+    "usedToday": "Emergency openings used in the last 24 hours: {count} of 3",
+    "banner": "Emergency access, read-only, until {until}. The patient has been told and an administrator will review it.",
+    "readOnlyNote": "Writing is turned off during emergency access.",
+    "reviewTitle": "Emergency reviews",
+    "reviewSubtitle": "Every emergency access must be reviewed. The patient sees the outcome.",
+    "pendingTitle": "Awaiting review",
+    "reviewedTitle": "Reviewed",
+    "noPending": "No emergency access is waiting for review.",
+    "noReviewed": "Nothing reviewed yet.",
+    "openedBy": "{doctor} at {hospital}",
+    "openedAt": "Opened {date}",
+    "record": "Record {number}",
+    "outcome": "Outcome",
+    "outcomes": {
+      "justified": "Justified",
+      "unjustified": "Not justified",
+      "needs_follow_up": "Needs follow-up"
+    },
+    "notes": "Notes",
+    "notesHint": "Required unless justified. Shown to the doctor and kept in the audit log.",
+    "submitReview": "Save review",
+    "reviewed": "Review saved.",
+    "reviewedBy": "Reviewed by {name} on {date}",
+    "flagTitle": "Needs attention",
+    "flagEmergencies": "{count, plural, one {# emergency access needs review} other {# emergency accesses need review}}",
+    "flagCorrections": "{count, plural, one {# correction request is open} other {# correction requests are open}}",
+    "flagOverdue": "{count} past the deadline",
+    "flagRights": "{count, plural, one {# erasure or objection request is open} other {# erasure or objection requests are open}}",
+    "flagNone": "Nothing needs attention."
+  },
+  "privacy": {
+    "title": "My data",
+    "subtitle": "Your rights under Rwanda's data protection law (Law No. 058/2021): get a copy, ask for corrections, ask for erasure, or object.",
+    "copyTitle": "Get a copy of your record",
+    "copyBody": "Download everything you can see in HealthAssist as a JSON file. The download is recorded in your requests.",
+    "download": "Download my data",
+    "correctionTitle": "Ask a hospital to correct something",
+    "correctionBody": "A doctor at that hospital will correct the record or explain why not.",
+    "hospital": "Hospital",
+    "details": "What is wrong, and what should it say?",
+    "correctionSubmit": "Send correction request",
+    "correctionSent": "Request sent. You will be notified of the answer.",
+    "rightsTitle": "Ask for erasure or object to processing",
+    "rightsBody": "These go to the HealthAssist data protection team. Medical records may have to be kept by law; if so, the answer will say which law. Nothing is deleted automatically.",
+    "kind": "Request",
+    "kinds": {
+      "access": "Copy of my data",
+      "correction": "Correction",
+      "erasure": "Erasure",
+      "objection": "Objection"
+    },
+    "rightsDetails": "Tell us what you want and why",
+    "rightsSubmit": "Send request",
+    "rightsSent": "Request sent. You will be notified of the answer.",
+    "requestsTitle": "My requests",
+    "requestsEmpty": "You have not made any requests.",
+    "status": {
+      "open": "Open",
+      "completed": "Completed",
+      "declined": "Declined"
+    },
+    "submittedOn": "Sent {date}",
+    "dueOn": "Answer due by {date}",
+    "answeredOn": "Answered {date}",
+    "to": "To {hospital}"
+  },
+  "dataRequests": {
+    "doctorTitle": "Correction requests",
+    "doctorSubtitle": "Patients in your care asking your hospital to correct their record. Correct the record from the patient's chart, then answer here.",
+    "adminTitle": "Data-protection requests",
+    "adminSubtitle": "Erasure and objection requests. Nothing is deleted automatically. A refusal must state the legal reason.",
+    "openTitle": "Open",
+    "answeredTitle": "Answered",
+    "empty": "No open requests.",
+    "answeredEmpty": "No answered requests yet.",
+    "from": "From {name}",
+    "fromRecord": "From patient record {number}",
+    "due": "Due {date}",
+    "overdue": "Overdue since {date}",
+    "answer": "Answer for the patient",
+    "decision": "Decision",
+    "decisions": {
+      "completed": "Done",
+      "declined": "Declined"
+    },
+    "submit": "Send answer",
+    "answered": "Answer sent.",
+    "openChart": "Open chart",
+    "caseRef": "Case {ref}"
   }
 }

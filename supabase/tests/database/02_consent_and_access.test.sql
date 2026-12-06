@@ -36,8 +36,8 @@ select is((select basis::text from public.record_access_sessions where id = :'sa
   'D31: a treating doctor without consent opens the chart on the own-hospital basis');
 select throws_ok(format('select public.open_patient_chart(%L, %L)', :diane, :hospital),
   '42501', 'no_care_relationship', 'no care relationship is refused');
-select throws_ok(format('select public.open_patient_chart(%L, %L, null, true, %L)', :alice, :hospital, 'Unconscious patient in emergency department'),
-  '42501', 'emergency_access_not_enabled', 'emergency access is disabled until the Phase 7 workflow');
+select throws_ok(format('select public.open_patient_chart(%L, %L, null, true, %L)', :alice, :hospital, 'Unconscious'),
+  '22023', 'emergency_justification_required', 'emergency access needs a real justification (D41)');
 
 select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
 select throws_ok(format('select public.open_patient_chart(%L, %L)', :alice, :hospital),

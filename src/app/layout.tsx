@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { Suspense } from "react";
+import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import "./globals.css";
@@ -14,29 +14,21 @@ export const metadata: Metadata = {
 };
 
 /**
- * The locale comes from a cookie, so it is read inside a Suspense boundary
- * (cacheComponents). The static <html> shell defaults to lang="en"; the
- * wrapper below carries the active locale for assistive technology.
+ * Every page renders per request (D45): the strict CSP's nonce is fresh for
+ * each response, and Next adds it to its scripts while rendering. Nothing is
+ * prerendered into a shared static shell, which also keeps D16 (no user data
+ * in any cache). The <html> element carries the active locale.
  */
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <html lang="en" className={inter.variable}>
-      <body>
-        <Suspense fallback={null}>
-          <LocaleRoot>{children}</LocaleRoot>
-        </Suspense>
-      </body>
-    </html>
-  );
-}
-
-async function LocaleRoot({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
   const locale = await getLocale();
   return (
-    <NextIntlClientProvider>
-      <div lang={locale} className="flex min-h-dvh flex-col">
-        {children}
-      </div>
-    </NextIntlClientProvider>
+    <html lang={locale} className={inter.variable}>
+      <body>
+        <NextIntlClientProvider>
+          <div className="flex min-h-dvh flex-col">{children}</div>
+        </NextIntlClientProvider>
+      </body>
+    </html>
   );
 }

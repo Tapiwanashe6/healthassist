@@ -447,3 +447,10 @@ values ('00000000-0000-4000-0a00-0000000000e2', '00000000-0000-4000-7000-0000000
         now() - interval '90 days');
 
 drop table seed_users;
+
+-- -----------------------------------------------------------------------------
+-- Phase 7a: Samuel is also registered at Bwiza, with no doctor there caring for
+-- him — the emergency-access scenario (D41).
+-- -----------------------------------------------------------------------------
+insert into public.hospital_patient_registrations (hospital_id, patient_id, hospital_mrn, registered_by) values
+  ('00000000-0000-4000-b000-000000000003', '00000000-0000-4000-d000-000000000022', 'BWZ-003002', '00000000-0000-4000-a000-000000000001');

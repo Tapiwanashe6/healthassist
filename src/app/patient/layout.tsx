@@ -21,6 +21,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     { href: "/patient/appointments", label: t("appointments"), icon: "appointments" },
     { href: "/patient/record", label: t("record"), icon: "record" },
     { href: "/patient/sharing", label: t("sharing"), icon: "sharing" },
+    { href: "/patient/privacy", label: t("privacy"), icon: "privacy" },
   ];
   return (
     <WorkspaceShell workspace="patient" viewer={viewer} nav={nav}>

@@ -12,6 +12,7 @@ import {
 import { getFormatter, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { SafetyFlags } from "@/components/admin/safety-flags";
 import { SectionCard, StatCard } from "@/components/layout/section-card";
 import { LicenceStatusBadge } from "@/components/staff/licence-status-badge";
 import { PendingInvitations } from "@/components/staff/pending-invitations";
@@ -45,6 +46,7 @@ export default async function AdminDashboard() {
             )
           }
         />
+        <SafetyFlags isPlatformAdmin={isPlatformAdmin} />
         <SectionCard title={t("hospitalsTitle")} icon={Building2}>
           {!hospitals?.length ? (
             <EmptyState icon={Building2} title={t("noHospital")} />
@@ -128,6 +130,8 @@ export default async function AdminDashboard() {
           </>
         }
       />
+
+      <SafetyFlags hospitalId={hospital.id} isPlatformAdmin={isPlatformAdmin} />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t("statPatients")} value={patientCount ?? 0} icon={Users} />

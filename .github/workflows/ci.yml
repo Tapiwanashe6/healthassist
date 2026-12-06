@@ -31,6 +31,13 @@ jobs:
             exit 1
           fi
 
+      # D45: fail on known vulnerabilities — high or worse in what ships to
+      # users, critical anywhere (including build and test tools).
+      - name: Dependency vulnerabilities
+        run: |
+          pnpm audit --prod --audit-level high
+          pnpm audit --audit-level critical
+
       - name: Lint, typecheck, unit tests
         run: |
           pnpm format:check

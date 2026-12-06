@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
 import type { Viewer } from "@/lib/auth/session";
 import { WORKSPACE_PATHS, type Workspace } from "@/lib/auth/roles";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavLink, type NavItem } from "./nav-link";
 import { UserMenu } from "./user-menu";
 
@@ -34,12 +35,15 @@ export async function WorkspaceShell({
 }) {
   const t = await getTranslations("common");
   const menu = (
-    <UserMenu
-      fullName={viewer.fullName}
-      email={viewer.email}
-      current={workspace}
-      workspaces={viewer.workspaces}
-    />
+    <div className="flex items-center gap-1">
+      <NotificationBell workspace={workspace} />
+      <UserMenu
+        fullName={viewer.fullName}
+        email={viewer.email}
+        current={workspace}
+        workspaces={viewer.workspaces}
+      />
+    </div>
   );
 
   if (workspace === "patient") {

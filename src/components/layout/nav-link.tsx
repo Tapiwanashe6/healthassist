@@ -9,10 +9,14 @@ import {
   ClipboardList,
   Clock,
   FileHeart,
+  FilePen,
   FileSearch,
   Layers,
   LayoutDashboard,
+  LockKeyhole,
+  Scale,
   ShieldCheck,
+  Siren,
   Stethoscope,
   UserCheck,
   Users,
@@ -34,6 +38,10 @@ const icons = {
   appointments: CalendarDays,
   schedules: Clock,
   record: FileHeart,
+  emergency: Siren,
+  requests: FilePen,
+  privacy: LockKeyhole,
+  dataRequests: Scale,
 } as const;
 
 export type NavIcon = keyof typeof icons;

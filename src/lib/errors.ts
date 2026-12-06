@@ -128,6 +128,19 @@ const KNOWN = new Set([
   "document_not_withdrawable",
   "allergy_not_found",
   "allergy_already_changed",
+  "patient_not_registered_here",
+  "emergency_justification_required",
+  "emergency_limit_reached",
+  "emergency_session_not_found",
+  "cannot_review_own_emergency",
+  "emergency_review_notes_required",
+  "emergency_already_reviewed",
+  "not_a_patient",
+  "data_request_details_required",
+  "hospital_not_holding_records",
+  "data_request_not_found",
+  "data_request_closed",
+  "data_request_response_required",
 ]);
 
 export function errorKey(error: { message?: string; code?: string } | null | undefined): string {

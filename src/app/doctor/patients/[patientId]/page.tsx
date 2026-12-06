@@ -12,6 +12,7 @@ import {
   PencilLine,
   Pill,
   ShieldAlert,
+  Siren,
   Stethoscope,
 } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -52,9 +53,10 @@ export default async function PatientChartPage({
       : clinical[0]?.id;
   const hospitalName = clinical.find((h) => h.id === hospitalId)?.name ?? "";
   const supabase = await createClient();
-  const [t, tr, format] = await Promise.all([
+  const [t, tr, te, format] = await Promise.all([
     getTranslations("clinical"),
     getTranslations("record"),
+    getTranslations("emergency"),
     getFormatter(),
   ]);
   const nowIso = new Date(requestTime()).toISOString();
@@ -162,6 +164,9 @@ export default async function PatientChartPage({
     record.visits.flatMap((v) => [v.id, ...v.previous.map((p) => p.id)]),
   );
   const today = new Date(requestTime()).toISOString().slice(0, 10);
+  // D41: emergency sessions are read-only (the database refuses writes too).
+  const emergency = session.basis === "emergency";
+  const writeHospital = emergency ? undefined : hospitalId;
   const myDrafts = record.drafts.filter(
     (d) => d.doctor_id === viewer.userId && d.hospital_id === hospitalId,
   );
@@ -192,55 +197,69 @@ export default async function PatientChartPage({
           </div>
         }
       />
-      <p
-        role="status"
-        className="bg-secondary text-primary mb-6 flex items-start gap-2 rounded-lg px-4 py-3 text-sm"
-      >
-        <FolderOpen className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {t(shared ? "sessionConsent" : "sessionOwnHospital", {
-          until: format.dateTime(new Date(session.expires_at), { timeStyle: "short" }),
-        })}
-      </p>
+      {emergency ? (
+        <p
+          role="status"
+          className="bg-destructive-soft text-destructive mb-6 flex items-start gap-2 rounded-lg px-4 py-3 text-sm font-medium"
+        >
+          <Siren className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {te("banner", {
+            until: format.dateTime(new Date(session.expires_at), { timeStyle: "short" }),
+          })}
+        </p>
+      ) : (
+        <p
+          role="status"
+          className="bg-secondary text-primary mb-6 flex items-start gap-2 rounded-lg px-4 py-3 text-sm"
+        >
+          <FolderOpen className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {t(shared ? "sessionConsent" : "sessionOwnHospital", {
+            until: format.dateTime(new Date(session.expires_at), { timeStyle: "short" }),
+          })}
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="grid content-start gap-6 lg:col-span-2">
-          <SectionCard title={t("recordVisit")} icon={FilePlus2}>
-            {myDrafts.length > 0 && (
-              <ul className="mb-4 space-y-2">
-                {myDrafts.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span>
-                      {t("draftStarted", {
-                        date: format.dateTime(new Date(d.started_at), {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }),
-                      })}
-                      {d.amends_id && ` · ${t("amendmentDraft")}`}
-                    </span>
-                    <Link
-                      href={`/doctor/encounters/${d.id}`}
-                      className="text-brand-blue inline-flex items-center gap-1 font-medium hover:underline"
-                    >
-                      <PencilLine className="size-4" aria-hidden="true" />
-                      {t("continueDraft")}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <ActionForm action={startEncounter} submitLabel={t("startVisit")}>
-              <input type="hidden" name="patientId" value={patient.id} />
-              <input type="hidden" name="hospitalId" value={hospitalId} />
-              <SelectField
-                name="appointmentId"
-                label={t("forAppointment")}
-                options={appointmentOptions}
-                defaultValue={appointmentOptions[0]?.value}
-                placeholder={t("walkIn")}
-              />
-            </ActionForm>
-          </SectionCard>
+          {!emergency && (
+            <SectionCard title={t("recordVisit")} icon={FilePlus2}>
+              {myDrafts.length > 0 && (
+                <ul className="mb-4 space-y-2">
+                  {myDrafts.map((d) => (
+                    <li key={d.id} className="flex items-center justify-between gap-2 text-sm">
+                      <span>
+                        {t("draftStarted", {
+                          date: format.dateTime(new Date(d.started_at), {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }),
+                        })}
+                        {d.amends_id && ` · ${t("amendmentDraft")}`}
+                      </span>
+                      <Link
+                        href={`/doctor/encounters/${d.id}`}
+                        className="text-brand-blue inline-flex items-center gap-1 font-medium hover:underline"
+                      >
+                        <PencilLine className="size-4" aria-hidden="true" />
+                        {t("continueDraft")}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <ActionForm action={startEncounter} submitLabel={t("startVisit")}>
+                <input type="hidden" name="patientId" value={patient.id} />
+                <input type="hidden" name="hospitalId" value={hospitalId} />
+                <SelectField
+                  name="appointmentId"
+                  label={t("forAppointment")}
+                  options={appointmentOptions}
+                  defaultValue={appointmentOptions[0]?.value}
+                  placeholder={t("walkIn")}
+                />
+              </ActionForm>
+            </SectionCard>
+          )}
 
           <SectionCard title={t("visits")} icon={Stethoscope}>
             {record.visits.length === 0 ? (
@@ -255,7 +274,7 @@ export default async function PatientChartPage({
                       <OutcomeList
                         outcomes={record.outcomes.filter((o) => versions.has(o.encounter_id))}
                       />
-                      {v.hospital_id === hospitalId && (
+                      {!emergency && v.hospital_id === hospitalId && (
                         <div className="flex flex-wrap items-start gap-4">
                           <Link
                             href={`/doctor/encounters/${v.id}`}
@@ -271,7 +290,7 @@ export default async function PatientChartPage({
                 })}
               </div>
             )}
-            {!shared && (
+            {!shared && !emergency && (
               <p className="text-muted-foreground mt-4 text-xs">{t("otherHospitalsHidden")}</p>
             )}
           </SectionCard>
@@ -280,60 +299,62 @@ export default async function PatientChartPage({
             <MedicationList
               medications={record.medications}
               audience="doctor"
-              hospitalId={hospitalId}
+              hospitalId={writeHospital}
             />
-            <details className="mt-4 border-t pt-4 text-sm">
-              <summary className="text-brand-blue cursor-pointer font-medium">
-                {tr("recordMedicine")}
-              </summary>
-              <p className="text-muted-foreground mt-2">{tr("recordMedicineBody")}</p>
-              <ActionForm action={addMedication} submitLabel={tr("addMedicine")} className="mt-3">
-                <input type="hidden" name="patientId" value={patient.id} />
-                <input type="hidden" name="hospitalId" value={hospitalId} />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <TextField
-                    name="medicine"
-                    id="med-medicine"
-                    label={tr("medicineName")}
-                    required
-                    maxLength={200}
-                  />
-                  <TextField
-                    name="strength"
-                    id="med-strength"
-                    label={tr("strength")}
-                    maxLength={100}
-                  />
-                  <TextField name="route" id="med-route" label={tr("route")} maxLength={60} />
-                  <TextField
-                    name="frequency"
-                    id="med-frequency"
-                    label={tr("howOften")}
-                    maxLength={100}
-                  />
-                  <TextField
-                    name="startedOn"
-                    id="med-started"
-                    type="date"
-                    label={tr("startedOn")}
-                    max={today}
-                  />
-                  <TextField
-                    name="instructions"
-                    id="med-notes"
-                    label={tr("notes")}
-                    maxLength={1000}
-                  />
-                </div>
-              </ActionForm>
-            </details>
+            {!emergency && (
+              <details className="mt-4 border-t pt-4 text-sm">
+                <summary className="text-brand-blue cursor-pointer font-medium">
+                  {tr("recordMedicine")}
+                </summary>
+                <p className="text-muted-foreground mt-2">{tr("recordMedicineBody")}</p>
+                <ActionForm action={addMedication} submitLabel={tr("addMedicine")} className="mt-3">
+                  <input type="hidden" name="patientId" value={patient.id} />
+                  <input type="hidden" name="hospitalId" value={hospitalId} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <TextField
+                      name="medicine"
+                      id="med-medicine"
+                      label={tr("medicineName")}
+                      required
+                      maxLength={200}
+                    />
+                    <TextField
+                      name="strength"
+                      id="med-strength"
+                      label={tr("strength")}
+                      maxLength={100}
+                    />
+                    <TextField name="route" id="med-route" label={tr("route")} maxLength={60} />
+                    <TextField
+                      name="frequency"
+                      id="med-frequency"
+                      label={tr("howOften")}
+                      maxLength={100}
+                    />
+                    <TextField
+                      name="startedOn"
+                      id="med-started"
+                      type="date"
+                      label={tr("startedOn")}
+                      max={today}
+                    />
+                    <TextField
+                      name="instructions"
+                      id="med-notes"
+                      label={tr("notes")}
+                      maxLength={1000}
+                    />
+                  </div>
+                </ActionForm>
+              </details>
+            )}
           </SectionCard>
 
           <SectionCard title={tr("tests")} icon={FlaskConical}>
             <InvestigationList
               investigations={record.investigations}
               audience="doctor"
-              hospitalId={hospitalId}
+              hospitalId={writeHospital}
               signedEncounterIds={signedEncounterIds}
             />
             <p className="text-muted-foreground mt-4 text-xs">{tr("orderTestsOnVisit")}</p>
@@ -341,14 +362,16 @@ export default async function PatientChartPage({
 
           <SectionCard title={tr("documents")} icon={FileText}>
             <DocumentList documents={record.documents} audience="doctor" />
-            <details className="mt-4 border-t pt-4 text-sm">
-              <summary className="text-brand-blue cursor-pointer font-medium">
-                {tr("uploadDocument")}
-              </summary>
-              <div className="mt-3">
-                <DocumentUploadForm patientId={patient.id} hospitalId={hospitalId} />
-              </div>
-            </details>
+            {!emergency && (
+              <details className="mt-4 border-t pt-4 text-sm">
+                <summary className="text-brand-blue cursor-pointer font-medium">
+                  {tr("uploadDocument")}
+                </summary>
+                <div className="mt-3">
+                  <DocumentUploadForm patientId={patient.id} hospitalId={hospitalId} />
+                </div>
+              </details>
+            )}
           </SectionCard>
         </div>
 
@@ -357,7 +380,7 @@ export default async function PatientChartPage({
             <AllergyList
               allergies={record.allergies}
               pastAllergies={record.pastAllergies}
-              hospitalId={hospitalId}
+              hospitalId={writeHospital}
             />
             {(reported ?? []).length > 0 && (
               <div className="mt-4 space-y-3 border-t pt-4">
@@ -373,7 +396,7 @@ export default async function PatientChartPage({
                     </div>
                     {confirmed.has(r.id) ? (
                       <p className="text-success text-xs">{t("confirmedAllergy")}</p>
-                    ) : (
+                    ) : emergency ? null : (
                       <ActionForm
                         action={recordAllergy}
                         submitLabel={t("confirmAllergy")}
@@ -392,38 +415,40 @@ export default async function PatientChartPage({
                 ))}
               </div>
             )}
-            <details className="mt-4 border-t pt-4 text-sm">
-              <summary className="text-brand-blue cursor-pointer font-medium">
-                {t("addAllergy")}
-              </summary>
-              <ActionForm action={recordAllergy} submitLabel={t("saveAllergy")} className="mt-3">
-                <input type="hidden" name="patientId" value={patient.id} />
-                <input type="hidden" name="hospitalId" value={hospitalId} />
-                <TextField
-                  name="substance"
-                  id="allergy-substance"
-                  label={t("substance")}
-                  required
-                  maxLength={200}
-                />
-                <TextField
-                  name="reaction"
-                  id="allergy-reaction"
-                  label={t("reaction")}
-                  maxLength={300}
-                />
-                <SelectField
-                  name="severity"
-                  id="allergy-severity"
-                  label={t("severityLabel")}
-                  defaultValue="unknown"
-                  options={(["mild", "moderate", "severe", "unknown"] as const).map((s) => ({
-                    value: s,
-                    label: t(`severity.${s}`),
-                  }))}
-                />
-              </ActionForm>
-            </details>
+            {!emergency && (
+              <details className="mt-4 border-t pt-4 text-sm">
+                <summary className="text-brand-blue cursor-pointer font-medium">
+                  {t("addAllergy")}
+                </summary>
+                <ActionForm action={recordAllergy} submitLabel={t("saveAllergy")} className="mt-3">
+                  <input type="hidden" name="patientId" value={patient.id} />
+                  <input type="hidden" name="hospitalId" value={hospitalId} />
+                  <TextField
+                    name="substance"
+                    id="allergy-substance"
+                    label={t("substance")}
+                    required
+                    maxLength={200}
+                  />
+                  <TextField
+                    name="reaction"
+                    id="allergy-reaction"
+                    label={t("reaction")}
+                    maxLength={300}
+                  />
+                  <SelectField
+                    name="severity"
+                    id="allergy-severity"
+                    label={t("severityLabel")}
+                    defaultValue="unknown"
+                    options={(["mild", "moderate", "severe", "unknown"] as const).map((s) => ({
+                      value: s,
+                      label: t(`severity.${s}`),
+                    }))}
+                  />
+                </ActionForm>
+              </details>
+            )}
           </SectionCard>
 
           <SectionCard title={t("sharedSummaries")} icon={MessageSquareText}>

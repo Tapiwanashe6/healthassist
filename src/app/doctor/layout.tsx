@@ -20,6 +20,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
     { href: "/doctor", label: t("dashboard"), icon: "dashboard", exact: true },
     { href: "/doctor/appointments", label: t("schedule"), icon: "appointments" },
     { href: "/doctor/patients", label: t("patients"), icon: "patients" },
+    { href: "/doctor/requests", label: t("requests"), icon: "requests" },
+    { href: "/doctor/emergency", label: t("emergency"), icon: "emergency" },
     { href: "/doctor/profile", label: t("profile"), icon: "profile" },
   ];
   return (

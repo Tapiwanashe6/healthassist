@@ -121,7 +121,8 @@ export default async function SharingPage() {
         </SectionCard>
 
         <SectionCard title={t("historyTitle")} icon={History}>
-          <p className="text-muted-foreground -mt-2 mb-4 text-sm">{t("historySubtitle")}</p>
+          <p className="text-muted-foreground -mt-2 mb-2 text-sm">{t("historySubtitle")}</p>
+          <p className="text-muted-foreground mb-4 text-xs">{t("emergencyExplainer")}</p>
           {history.length === 0 ? (
             <EmptyState icon={History} title={t("historyEmpty")} />
           ) : (
@@ -150,6 +151,16 @@ export default async function SharingPage() {
                   {(h.justification ?? h.reason) && (
                     <p className="mt-1 text-sm">
                       {t("reason", { reason: h.justification ?? h.reason ?? "" })}
+                    </p>
+                  )}
+                  {h.basis === "emergency" && (
+                    <p
+                      className={cn(
+                        "mt-2 text-xs font-medium",
+                        h.review_outcome === "unjustified" ? "text-destructive" : "text-primary",
+                      )}
+                    >
+                      {t(`reviewOutcome.${h.review_outcome ?? "pending"}`)}
                     </p>
                   )}
                 </li>
