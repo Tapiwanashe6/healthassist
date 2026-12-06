@@ -96,12 +96,50 @@ The running record of what is built, verified and outstanding. Architecture and 
 - `open_patient_chart` doesn't yet use `p_justification` (DB-lint notice); it belongs to the Phase 7 emergency workflow.
 - Invitation emails go through the local Mailpit inbox; production SMTP is a deployment task.
 
+## Phase 3 · Appointments & assignment — complete (2026-12-06); D24–D26 approved
+
+### Built
+
+| Area       | What exists                                                                                                                                                                                                                                                                                            | Where                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Database   | `doctor_schedules`, `appointments`; exclusion constraints (no double-booking of doctors or patients; no overlapping working hours); status machine, audit and notification triggers; computed slots in the hospital's timezone up to the licence expiry; appointment care relationship (identity only) | migration `…20261206100100`                               |
+| Security   | Clients have SELECT only (RLS: patient own, admin own hospital, doctor assigned); every change is a function that re-checks the role; open-appointment limit (3 per hospital); D24 self-registration only after explicit confirmation, audited                                                         | same                                                      |
+| Patient UI | Appointments (upcoming, past, cancel with a reason); book an open slot or send a request; "what this hospital will see" disclosure + unticked confirmation (D24); dashboard card                                                                                                                       | `src/app/patient/appointments/`                           |
+| Admin UI   | Day view, requests, "needs a new doctor"; appointment detail (schedule, reschedule / reassign with reason, check in, no-show, cancel, history from the audit log); new appointment (also from the patient page); working hours (D25); dashboard notice                                                 | `src/app/admin/appointments/`, `src/app/admin/schedules/` |
+| Doctor UI  | Schedule (today: start / complete / no-show; next four weeks); dashboard "today" card                                                                                                                                                                                                                  | `src/app/doctor/appointments/`                            |
+| Seed       | Working hours for both doctors (Dr. Mugisha's offer no slots while his licence is pending); Alice: one completed and one upcoming appointment; Samuel: an open request                                                                                                                                 | `supabase/seed.sql`                                       |
+
+### Verified
+
+| Suite                                                                                                                                                                                                                                                                                                                                     | Result                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| pgTAP — 73 new: overlap rejected by the constraint itself, slot already booked, patient double-booked, every allowed / forbidden transition by role, reasons required, unverified or expiring doctors refused, request limit, cross-hospital and cross-patient isolation, schedules, audit before/after, notifications, care relationship | 229 / 229 pass                           |
+| Vitest — timezone helpers (incl. a daylight-saving day)                                                                                                                                                                                                                                                                                   | 26 / 26 pass                             |
+| Playwright — patient books at a new hospital after the D24 disclosure → requests another → admin schedules and reschedules with a reason → doctor sees both → patient cancels both; staff book today → check in → doctor starts and completes → history; cross-role blocking                                                              | 22 / 22 pass, repeatable without a reset |
+| Prettier, ESLint, TypeScript, DB lint, production build                                                                                                                                                                                                                                                                                   | clean                                    |
+
+### Exit criteria (ARCHITECTURE §12.3)
+
+- [x] (a) No double-booking — enforced and tested at the database level
+- [x] (b) Every status change is audited with before and after
+- [x] (c) Every new table has RLS and pgTAP coverage
+- [x] (d) Every new page and Server Action re-checks the role
+- [x] (e) All suites pass locally
+- [ ] CI on GitHub for `phase-3-appointments`
+
+### Known limitations
+
+- The appointment reason is administrative (seen by scheduling staff and the doctor; the patient is told). Clinical detail belongs in the Phase 4 pre-consultation.
+- No reminders (SMS / email) yet; notifications are in-app records only (Phase 7 notifications).
+- Staff bookings may fall outside working hours (walk-ins); patients can book only offered slots.
+- The admin "new appointment" patient list loads up to 1,000 registrations.
+
 ## Next
 
 1. ~~Approve D18–D22~~ — approved; D23 added.
 2. ~~GitHub repository, push all branches, CI green on both phase branches~~ — done 2026-12-06 (`github.com/Tapiwanashe6/healthassist`).
-3. Phase 3 (appointments & assignment) plan presented 2026-12-06; awaiting decisions D24 (booking at a hospital the patient isn't registered with), D25 (who edits schedules), D26 (reschedule in place vs cancel + rebook). **Phase 3 has not started.**
-4. Phase 4 needs an OpenAI key in `.env.local` only (never committed; CI uses no real key).
+3. ~~Phase 3 (appointments & assignment)~~ — built on `phase-3-appointments`; D24–D26 approved 2026-12-06.
+4. Phase 4 (AI pre-consultation): present the plan for review before coding. The OpenAI key lives only in `.env.local` (never committed; CI uses no real key).
 
 ## Open questions for the product owner
 

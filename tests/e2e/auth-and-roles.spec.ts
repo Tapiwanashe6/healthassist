@@ -31,7 +31,8 @@ test.describe("each role lands on its own workspace and cannot reach others", ()
     await signIn(page, users.patient);
     await expect(page).toHaveURL(/\/patient$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello, Alice");
-    await expect(page.getByText("Dr. Amina Keza")).toBeVisible();
+    // Her care team and her upcoming appointment both name Dr. Keza.
+    await expect(page.getByText("Dr. Amina Keza").first()).toBeVisible();
 
     for (const path of ["/doctor", "/admin"]) {
       await page.goto(path);

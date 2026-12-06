@@ -180,4 +180,50 @@ select '00000000-0000-4000-a000-000000000021', p.id, 'accepted'
 from public.consent_policies p
 where p.kind = 'record_sharing' and p.jurisdiction_code = 'RW' and p.locale = 'en' and p.version = 1;
 
+-- Phase 3: weekly hours (set by the hospital admin, D25). Dr. Mugisha's
+-- licence is still pending, so his hours offer no bookable slots.
+insert into public.doctor_schedules (id, doctor_id, hospital_id, department_id, weekday, start_time, end_time,
+                                     slot_minutes, valid_from, created_by)
+select ('00000000-0000-4000-9000-0000000001' || lpad(wd::text, 2, '0'))::uuid,
+       '00000000-0000-4000-a000-000000000011'::uuid, '00000000-0000-4000-b000-000000000001'::uuid,
+       '00000000-0000-4000-c000-000000000001'::uuid, wd::smallint, time '08:00', time '12:00', 30, current_date - 30,
+       '00000000-0000-4000-a000-000000000002'::uuid
+from generate_series(1, 5) as wd
+union all
+select ('00000000-0000-4000-9000-0000000002' || lpad(wd::text, 2, '0'))::uuid,
+       '00000000-0000-4000-a000-000000000012', '00000000-0000-4000-b000-000000000001',
+       '00000000-0000-4000-c000-000000000003', wd, '13:00', '16:00', 20, current_date - 30,
+       '00000000-0000-4000-a000-000000000002'
+from generate_series(1, 5) as wd;
+
+-- Appointments (times in Africa/Kigali): Alice has a completed visit last week
+-- and one booked next Tuesday 09:00 with Dr. Keza; Samuel has an open request.
+insert into public.appointments (id, patient_id, hospital_id, department_id, doctor_id, starts_at, ends_at, status,
+                                 reason, created_by, created_via, checked_in_at, started_at, completed_at, created_at)
+values
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-d000-000000000021',
+   '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-c000-000000000001',
+   '00000000-0000-4000-a000-000000000011',
+   (date_trunc('week', current_date - 7)::date + 2 + time '10:00') at time zone 'Africa/Kigali',
+   (date_trunc('week', current_date - 7)::date + 2 + time '10:30') at time zone 'Africa/Kigali',
+   'completed', 'Blood pressure review (fictional)', '00000000-0000-4000-a000-000000000002', 'staff',
+   (date_trunc('week', current_date - 7)::date + 2 + time '09:50') at time zone 'Africa/Kigali',
+   (date_trunc('week', current_date - 7)::date + 2 + time '10:02') at time zone 'Africa/Kigali',
+   (date_trunc('week', current_date - 7)::date + 2 + time '10:25') at time zone 'Africa/Kigali',
+   now() - interval '14 days'),
+  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-d000-000000000021',
+   '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-c000-000000000001',
+   '00000000-0000-4000-a000-000000000011',
+   (date_trunc('week', current_date + 7)::date + 1 + time '09:00') at time zone 'Africa/Kigali',
+   (date_trunc('week', current_date + 7)::date + 1 + time '09:30') at time zone 'Africa/Kigali',
+   'scheduled', 'Follow-up visit (fictional)', '00000000-0000-4000-a000-000000000002', 'staff',
+   null, null, null, now() - interval '2 days');
+
+insert into public.appointments (id, patient_id, hospital_id, department_id, status, reason, preferred_date,
+                                 preferred_period, created_by, created_via)
+values
+  ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-d000-000000000022',
+   '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-c000-000000000001', 'requested',
+   'Routine check-up (fictional)', current_date + 5, 'morning', '00000000-0000-4000-a000-000000000022', 'patient');
+
 drop table seed_users;

@@ -18,6 +18,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const t = await getTranslations("nav");
   const nav: NavItem[] = [
     { href: "/patient", label: t("home"), icon: "dashboard", exact: true },
+    { href: "/patient/appointments", label: t("appointments"), icon: "appointments" },
     { href: "/patient/sharing", label: t("sharing"), icon: "sharing" },
   ];
   return (

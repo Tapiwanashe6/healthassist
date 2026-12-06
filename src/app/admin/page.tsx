@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   Activity,
   Building2,
+  CalendarClock,
   ClipboardCheck,
   MailPlus,
   Stethoscope,
@@ -67,25 +68,41 @@ export default async function AdminDashboard() {
     );
   }
 
-  const [doctors, { count: patientCount }, { count: inviteCount }, { data: activity }] =
-    await Promise.all([
-      listHospitalDoctors(hospital.id),
-      supabase
-        .from("hospital_patient_registrations")
-        .select("id", { count: "exact", head: true })
-        .eq("hospital_id", hospital.id),
-      supabase
-        .from("staff_invitations")
-        .select("id", { count: "exact", head: true })
-        .eq("hospital_id", hospital.id)
-        .eq("status", "pending"),
-      supabase
-        .from("audit_logs")
-        .select("id, action, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)")
-        .eq("hospital_id", hospital.id)
-        .order("created_at", { ascending: false })
-        .limit(6),
-    ]);
+  const [
+    doctors,
+    { count: patientCount },
+    { count: inviteCount },
+    { data: activity },
+    { data: requests },
+    { data: upcoming },
+  ] = await Promise.all([
+    listHospitalDoctors(hospital.id),
+    supabase
+      .from("hospital_patient_registrations")
+      .select("id", { count: "exact", head: true })
+      .eq("hospital_id", hospital.id),
+    supabase
+      .from("staff_invitations")
+      .select("id", { count: "exact", head: true })
+      .eq("hospital_id", hospital.id)
+      .eq("status", "pending"),
+    supabase
+      .from("audit_logs")
+      .select("id, action, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)")
+      .eq("hospital_id", hospital.id)
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase.rpc("get_hospital_appointments", {
+      p_hospital_id: hospital.id,
+      p_statuses: ["requested"],
+    }),
+    supabase.rpc("get_hospital_appointments", {
+      p_hospital_id: hospital.id,
+      p_from: new Date().toISOString(),
+      p_statuses: ["scheduled"],
+    }),
+  ]);
+  const needsReassignment = (upcoming ?? []).filter((a) => a.doctor_can_practise === false);
   const reviewQueue = doctors.filter((d) => d.licenceStatus === "pending");
 
   return (
@@ -122,6 +139,22 @@ export default async function AdminDashboard() {
         />
         <StatCard label={t("statPendingInvites")} value={inviteCount ?? 0} icon={MailPlus} />
       </div>
+
+      {((requests?.length ?? 0) > 0 || needsReassignment.length > 0) && (
+        <div className="bg-warning-soft mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl px-5 py-4 text-sm">
+          <CalendarClock className="text-warning size-5" aria-hidden="true" />
+          {(requests?.length ?? 0) > 0 && (
+            <Link href="/admin/appointments?view=requests" className="font-medium hover:underline">
+              {t("appointmentRequests", { count: requests!.length })}
+            </Link>
+          )}
+          {needsReassignment.length > 0 && (
+            <Link href="/admin/appointments?view=attention" className="font-medium hover:underline">
+              {t("appointmentsNeedReassignment", { count: needsReassignment.length })}
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard title={t("reviewQueueTitle")} icon={ClipboardCheck}>

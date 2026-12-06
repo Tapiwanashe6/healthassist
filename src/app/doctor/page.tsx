@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, ClipboardList, FolderOpen, Users } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import {
+  DoctorAppointmentList,
+  type DoctorAppointment,
+} from "@/components/appointments/doctor-appointment-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard, StatCard } from "@/components/layout/section-card";
+import { localDate, requestTime } from "@/lib/appointments";
 import { requireWorkspace } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
 import { PendingInvitations } from "@/components/staff/pending-invitations";
@@ -17,28 +22,38 @@ export default async function DoctorDashboard() {
   const [t, format] = await Promise.all([getTranslations("doctor"), getFormatter()]);
   const now = new Date().toISOString();
 
-  const [{ data: assignments }, { count: openCharts }, { data: licences }] = await Promise.all([
-    supabase
-      .from("care_assignments")
-      .select(
-        "id, starts_at, hospital_id, patient:patient_profiles!care_assignments_patient_id_fkey(id, full_name, date_of_birth)",
-      )
-      .eq("doctor_id", viewer.userId)
-      .lte("starts_at", now)
-      .or(`ends_at.is.null,ends_at.gt.${now}`)
-      .order("starts_at", { ascending: false }),
-    supabase
-      .from("record_access_sessions")
-      .select("id", { count: "exact", head: true })
-      .eq("accessor_id", viewer.userId)
-      .is("closed_at", null)
-      .gt("expires_at", now),
-    supabase
-      .from("doctor_licence_overview")
-      .select("status")
-      .eq("doctor_id", viewer.userId)
-      .order("submitted_at", { ascending: false }),
-  ]);
+  const [{ data: assignments }, { count: openCharts }, { data: licences }, { data: schedule }] =
+    await Promise.all([
+      supabase
+        .from("care_assignments")
+        .select(
+          "id, starts_at, hospital_id, patient:patient_profiles!care_assignments_patient_id_fkey(id, full_name, date_of_birth)",
+        )
+        .eq("doctor_id", viewer.userId)
+        .lte("starts_at", now)
+        .or(`ends_at.is.null,ends_at.gt.${now}`)
+        .order("starts_at", { ascending: false }),
+      supabase
+        .from("record_access_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("accessor_id", viewer.userId)
+        .is("closed_at", null)
+        .gt("expires_at", now),
+      supabase
+        .from("doctor_licence_overview")
+        .select("status")
+        .eq("doctor_id", viewer.userId)
+        .order("submitted_at", { ascending: false }),
+      supabase.rpc("get_doctor_appointments", {
+        p_from: new Date(requestTime() - 86400000).toISOString(),
+        p_to: new Date(requestTime() + 86400000).toISOString(),
+      }),
+    ]);
+  const todays = ((schedule ?? []) as DoctorAppointment[]).filter(
+    (a) =>
+      a.status !== "cancelled" &&
+      localDate(a.timezone, new Date(a.starts_at)) === localDate(a.timezone),
+  );
 
   // Patient identity is only visible where the doctor holds clinical access (RLS).
   const patients = (assignments ?? []).filter((a) => a.patient);
@@ -101,14 +116,29 @@ export default async function DoctorDashboard() {
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t("statPatients")} value={patients.length} icon={Users} />
-        <StatCard label={t("statToday")} value={0} icon={CalendarClock} />
+        <StatCard label={t("statToday")} value={todays.length} icon={CalendarClock} />
         <StatCard label={t("statPendingReports")} value={0} icon={ClipboardList} />
         <StatCard label={t("statOpenCharts")} value={openCharts ?? 0} icon={FolderOpen} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard title={t("todayTitle")} icon={CalendarClock}>
-          <EmptyState icon={CalendarClock} title={t("todayEmpty")} />
+        <SectionCard
+          title={t("todayTitle")}
+          icon={CalendarClock}
+          action={
+            <Link
+              href="/doctor/appointments"
+              className="text-brand-blue text-sm font-medium hover:underline"
+            >
+              {t("fullSchedule")}
+            </Link>
+          }
+        >
+          {todays.length === 0 ? (
+            <EmptyState icon={CalendarClock} title={t("todayEmpty")} />
+          ) : (
+            <DoctorAppointmentList rows={todays} />
+          )}
         </SectionCard>
         <SectionCard title={t("pendingReportsTitle")} icon={ClipboardList}>
           <EmptyState icon={ClipboardList} title={t("pendingReportsEmpty")} />

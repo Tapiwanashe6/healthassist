@@ -1,11 +1,20 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { HeartHandshake, IdCard, KeyRound, ShieldCheck, Stethoscope } from "lucide-react";
+import {
+  CalendarPlus,
+  HeartHandshake,
+  IdCard,
+  KeyRound,
+  ShieldCheck,
+  Stethoscope,
+} from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PatientIdentityFields } from "@/components/admin/patient-identity-fields";
 import { ActionForm } from "@/components/forms/action-form";
 import { SelectField } from "@/components/forms/form-controls";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/layout/section-card";
+import { Button } from "@/components/ui/button";
 import { requireAdminHospital } from "@/lib/admin/context";
 import { listHospitalDoctors } from "@/lib/admin/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -91,6 +100,14 @@ export default async function AdminPatientPage({ params }: PageProps<"/admin/pat
       <PageHeader
         title={patient.full_name}
         description={`${patient.record_number} · ${t("mrn")}: ${registration.hospital_mrn ?? "—"}`}
+        actions={
+          <Button asChild>
+            <Link href={`/admin/appointments/new?patient=${patient.id}`}>
+              <CalendarPlus aria-hidden="true" />
+              {t("bookAppointment")}
+            </Link>
+          </Button>
+        }
       />
 
       <div className="grid gap-6 xl:grid-cols-3">

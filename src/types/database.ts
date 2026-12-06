@@ -23,6 +23,122 @@ export type Database = {
   };
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          checked_in_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          created_by: string;
+          created_via: Database["public"]["Enums"]["appointment_created_via"];
+          department_id: string | null;
+          doctor_id: string | null;
+          ends_at: string | null;
+          hospital_id: string;
+          id: string;
+          patient_id: string;
+          preferred_date: string | null;
+          preferred_period: Database["public"]["Enums"]["day_period"] | null;
+          reason: string | null;
+          started_at: string | null;
+          starts_at: string | null;
+          status: Database["public"]["Enums"]["appointment_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          checked_in_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by: string;
+          created_via: Database["public"]["Enums"]["appointment_created_via"];
+          department_id?: string | null;
+          doctor_id?: string | null;
+          ends_at?: string | null;
+          hospital_id: string;
+          id?: string;
+          patient_id: string;
+          preferred_date?: string | null;
+          preferred_period?: Database["public"]["Enums"]["day_period"] | null;
+          reason?: string | null;
+          started_at?: string | null;
+          starts_at?: string | null;
+          status: Database["public"]["Enums"]["appointment_status"];
+          updated_at?: string;
+        };
+        Update: {
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          checked_in_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          created_via?: Database["public"]["Enums"]["appointment_created_via"];
+          department_id?: string | null;
+          doctor_id?: string | null;
+          ends_at?: string | null;
+          hospital_id?: string;
+          id?: string;
+          patient_id?: string;
+          preferred_date?: string | null;
+          preferred_period?: Database["public"]["Enums"]["day_period"] | null;
+          reason?: string | null;
+          started_at?: string | null;
+          starts_at?: string | null;
+          status?: Database["public"]["Enums"]["appointment_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointments_cancelled_by_fkey";
+            columns: ["cancelled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_logs: {
         Row: {
           action: string;
@@ -344,6 +460,94 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: true;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctor_schedules: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          department_id: string | null;
+          doctor_id: string;
+          end_time: string;
+          ended_at: string | null;
+          ended_by: string | null;
+          hospital_id: string;
+          id: string;
+          slot_minutes: number;
+          start_time: string;
+          valid_from: string;
+          valid_to: string | null;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          department_id?: string | null;
+          doctor_id: string;
+          end_time: string;
+          ended_at?: string | null;
+          ended_by?: string | null;
+          hospital_id: string;
+          id?: string;
+          slot_minutes: number;
+          start_time: string;
+          valid_from?: string;
+          valid_to?: string | null;
+          weekday: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          department_id?: string | null;
+          doctor_id?: string;
+          end_time?: string;
+          ended_at?: string | null;
+          ended_by?: string | null;
+          hospital_id?: string;
+          id?: string;
+          slot_minutes?: number;
+          start_time?: string;
+          valid_from?: string;
+          valid_to?: string | null;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "doctor_schedules_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_schedules_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_schedules_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_schedules_ended_by_fkey";
+            columns: ["ended_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_schedules_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
             referencedColumns: ["id"];
           },
         ];
@@ -1579,6 +1783,30 @@ export type Database = {
     };
     Functions: {
       accept_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
+      add_doctor_schedule: {
+        Args: {
+          p_department_id?: string;
+          p_doctor_id: string;
+          p_end_time: string;
+          p_hospital_id: string;
+          p_slot_minutes: number;
+          p_start_time: string;
+          p_valid_from?: string;
+          p_valid_to?: string;
+          p_weekdays: number[];
+        };
+        Returns: string[];
+      };
+      book_appointment: {
+        Args: {
+          p_confirm_registration?: boolean;
+          p_doctor_id: string;
+          p_hospital_id: string;
+          p_reason?: string;
+          p_starts_at: string;
+        };
+        Returns: string;
+      };
       can_view_patient_record: {
         Args: {
           p_patient_id: string;
@@ -1588,8 +1816,25 @@ export type Database = {
         };
         Returns: boolean;
       };
+      cancel_appointment: {
+        Args: { p_appointment_id: string; p_reason: string };
+        Returns: undefined;
+      };
       claim_patient_record: { Args: { p_code: string; p_date_of_birth: string }; Returns: Json };
       close_patient_chart: { Args: { p_session_id: string }; Returns: undefined };
+      create_appointment: {
+        Args: {
+          p_date: string;
+          p_department_id?: string;
+          p_doctor_id: string;
+          p_hospital_id: string;
+          p_minutes: number;
+          p_patient_id: string;
+          p_reason?: string;
+          p_time: string;
+        };
+        Returns: string;
+      };
       create_staff_invitation: {
         Args: {
           p_department_id?: string;
@@ -1599,6 +1844,73 @@ export type Database = {
           p_role: Database["public"]["Enums"]["membership_role"];
         };
         Returns: string;
+      };
+      end_doctor_schedule: { Args: { p_schedule_id: string }; Returns: undefined };
+      get_available_slots: {
+        Args: {
+          p_days?: number;
+          p_department_id?: string;
+          p_doctor_id?: string;
+          p_from?: string;
+          p_hospital_id: string;
+        };
+        Returns: {
+          department_id: string;
+          department_name: string;
+          doctor_id: string;
+          doctor_name: string;
+          ends_at: string;
+          starts_at: string;
+        }[];
+      };
+      get_doctor_appointments: {
+        Args: { p_from?: string; p_to?: string };
+        Returns: {
+          department_name: string;
+          ends_at: string;
+          hospital_id: string;
+          hospital_name: string;
+          id: string;
+          patient_name: string;
+          reason: string;
+          record_number: string;
+          starts_at: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+          timezone: string;
+        }[];
+      };
+      get_hospital_appointments: {
+        Args: {
+          p_appointment_id?: string;
+          p_from?: string;
+          p_hospital_id: string;
+          p_statuses?: Database["public"]["Enums"]["appointment_status"][];
+          p_to?: string;
+        };
+        Returns: {
+          cancellation_reason: string;
+          cancelled_at: string;
+          checked_in_at: string;
+          completed_at: string;
+          created_at: string;
+          created_via: Database["public"]["Enums"]["appointment_created_via"];
+          department_id: string;
+          department_name: string;
+          doctor_can_practise: boolean;
+          doctor_id: string;
+          doctor_name: string;
+          ends_at: string;
+          id: string;
+          patient_id: string;
+          patient_name: string;
+          preferred_date: string;
+          preferred_period: Database["public"]["Enums"]["day_period"];
+          reason: string;
+          record_number: string;
+          started_at: string;
+          starts_at: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        }[];
       };
       get_licence_verification_queue: {
         Args: { p_include_reviewed?: boolean; p_licence_id?: string };
@@ -1632,6 +1944,27 @@ export type Database = {
           justification: string;
           opened_at: string;
           reason: string;
+        }[];
+      };
+      get_my_appointments: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cancellation_reason: string;
+          cancelled_by_me: boolean;
+          created_at: string;
+          created_via: Database["public"]["Enums"]["appointment_created_via"];
+          department_name: string;
+          doctor_name: string;
+          ends_at: string;
+          hospital_id: string;
+          hospital_name: string;
+          id: string;
+          preferred_date: string;
+          preferred_period: Database["public"]["Enums"]["day_period"];
+          reason: string;
+          starts_at: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+          timezone: string;
         }[];
       };
       get_my_consent_detail: { Args: { p_consent_id: string }; Returns: Json };
@@ -1737,6 +2070,17 @@ export type Database = {
         };
         Returns: string;
       };
+      request_appointment: {
+        Args: {
+          p_confirm_registration?: boolean;
+          p_department_id?: string;
+          p_hospital_id: string;
+          p_preferred_date: string;
+          p_preferred_period?: Database["public"]["Enums"]["day_period"];
+          p_reason?: string;
+        };
+        Returns: string;
+      };
       review_doctor_licence: {
         Args: {
           p_decision: Database["public"]["Enums"]["licence_review_decision"];
@@ -1756,6 +2100,17 @@ export type Database = {
         Returns: undefined;
       };
       revoke_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
+      schedule_appointment: {
+        Args: {
+          p_appointment_id: string;
+          p_date: string;
+          p_doctor_id: string;
+          p_minutes: number;
+          p_reason?: string;
+          p_time: string;
+        };
+        Returns: undefined;
+      };
       set_hospital_status: {
         Args: {
           p_hospital_id: string;
@@ -1774,13 +2129,30 @@ export type Database = {
         };
         Returns: string;
       };
+      update_appointment_status: {
+        Args: {
+          p_appointment_id: string;
+          p_status: Database["public"]["Enums"]["appointment_status"];
+        };
+        Returns: undefined;
+      };
     };
     Enums: {
       access_basis: "consent" | "own_hospital" | "emergency";
+      appointment_created_via: "patient" | "staff";
+      appointment_status:
+        | "requested"
+        | "scheduled"
+        | "checked_in"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+        | "no_show";
       consent_created_via: "patient_portal" | "report_share" | "staff_recorded";
       consent_purpose: "treatment";
       consent_scope: "full_history" | "selected";
       consent_status: "active" | "revoked";
+      day_period: "morning" | "afternoon" | "any";
       emergency_review_outcome: "justified" | "unjustified" | "needs_follow_up";
       hospital_status: "pending" | "active" | "suspended";
       invitation_status: "pending" | "accepted" | "revoked";
@@ -1917,10 +2289,21 @@ export const Constants = {
   public: {
     Enums: {
       access_basis: ["consent", "own_hospital", "emergency"],
+      appointment_created_via: ["patient", "staff"],
+      appointment_status: [
+        "requested",
+        "scheduled",
+        "checked_in",
+        "in_progress",
+        "completed",
+        "cancelled",
+        "no_show",
+      ],
       consent_created_via: ["patient_portal", "report_share", "staff_recorded"],
       consent_purpose: ["treatment"],
       consent_scope: ["full_history", "selected"],
       consent_status: ["active", "revoked"],
+      day_period: ["morning", "afternoon", "any"],
       emergency_review_outcome: ["justified", "unjustified", "needs_follow_up"],
       hospital_status: ["pending", "active", "suspended"],
       invitation_status: ["pending", "accepted", "revoked"],

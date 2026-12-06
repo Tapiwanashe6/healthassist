@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import {
   BadgeCheck,
   Building2,
+  CalendarDays,
   ClipboardList,
+  Clock,
   FileSearch,
   Layers,
   LayoutDashboard,
@@ -28,6 +30,8 @@ const icons = {
   profile: BadgeCheck,
   verification: FileSearch,
   verifiers: UserCheck,
+  appointments: CalendarDays,
+  schedules: Clock,
 } as const;
 
 export type NavIcon = keyof typeof icons;

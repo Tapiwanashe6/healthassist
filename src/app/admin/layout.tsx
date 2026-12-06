@@ -23,6 +23,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
   if (hospital) {
     nav.push(
       { href: "/admin/patients", label: t("patients"), icon: "patients" },
+      { href: "/admin/appointments", label: t("appointments"), icon: "appointments" },
+      { href: "/admin/schedules", label: t("schedules"), icon: "schedules" },
       { href: "/admin/doctors", label: t("doctors"), icon: "doctors" },
       { href: "/admin/departments", label: t("departments"), icon: "departments" },
       { href: "/admin/audit", label: t("audit"), icon: "audit" },
