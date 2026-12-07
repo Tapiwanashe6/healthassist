@@ -32,7 +32,16 @@ import type { Database, Json } from "@/types/database";
  *      first), so the code goes to the phone, never back to the browser;
  *    - unsubscribing one category after the signed link has been checked.
  *
- * Nothing here reads patient data or bypasses RLS for reading.
+ * 5. Phase 10 FHIR read API (D61–D65), for hospital systems that have no
+ *    Supabase session. The route has already verified a short-lived access
+ *    token issued after a signed client assertion; every read then goes
+ *    through fhir_search / fhir_everything / fhir_document_for_download,
+ *    which re-check that the client is active and in scope and filter rows
+ *    with private.system_can_view (the hospital's own records plus consented
+ *    ones, never emergency access), and audit each call.
+ *
+ * Apart from (5), which reads only what that rule allows, nothing here reads
+ * patient data or bypasses RLS for reading.
  */
 function adminClient() {
   return createClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, getSupabaseSecretKey(), {
@@ -281,4 +290,90 @@ export async function unsubscribeCategory(
     p_channel: channel,
   });
   if (error) throw new Error("Could not unsubscribe");
+}
+
+// -----------------------------------------------------------------------------
+// Phase 10 (D61–D65): FHIR for registered hospital systems
+// -----------------------------------------------------------------------------
+export type FhirClientAuth = {
+  status: Database["public"]["Enums"]["fhir_client_status"];
+  hospital_id: string;
+  jwks: Json;
+  resource_types: string[];
+  hospital_active: boolean;
+};
+
+export async function fhirClientForAuth(clientId: string): Promise<FhirClientAuth | null> {
+  const { data, error } = await adminClient().rpc("fhir_client_for_auth", {
+    p_client_id: clientId,
+  });
+  if (error) throw new Error("Could not load the client");
+  return (data?.[0] as FhirClientAuth | undefined) ?? null;
+}
+
+/** "ok", or the refusal (assertion_replayed, rate_limited, fhir_client_inactive…). */
+export async function recordFhirAssertion(
+  clientId: string,
+  jti: string,
+  expiresAt: Date,
+): Promise<string> {
+  const { error } = await adminClient().rpc("record_fhir_assertion", {
+    p_client_id: clientId,
+    p_jti: jti,
+    p_expires_at: expiresAt.toISOString(),
+  });
+  return error ? (error.message ?? "invalid_assertion") : "ok";
+}
+
+export class FhirDbError extends Error {}
+
+export async function fhirSearch(args: {
+  clientId: string;
+  type: string;
+  id?: string;
+  patientId?: string;
+  identifier?: string;
+  since?: string;
+  limit: number;
+  offset: number;
+}): Promise<unknown[]> {
+  const { data, error } = await adminClient().rpc("fhir_search", {
+    p_client_id: args.clientId,
+    p_type: args.type,
+    p_id: args.id,
+    p_patient_id: args.patientId,
+    p_identifier: args.identifier,
+    p_since: args.since,
+    p_limit: args.limit,
+    p_offset: args.offset,
+  });
+  if (error) throw new FhirDbError(error.message);
+  return (data as unknown[]) ?? [];
+}
+
+export async function fhirEverything(clientId: string, patientId: string): Promise<unknown[]> {
+  const { data, error } = await adminClient().rpc("fhir_everything", {
+    p_client_id: clientId,
+    p_patient_id: patientId,
+  });
+  if (error) throw new FhirDbError(error.message);
+  return (data as unknown[]) ?? [];
+}
+
+/** The file of a document the client may read, or null. */
+export async function fhirDocumentFile(
+  clientId: string,
+  documentId: string,
+): Promise<{ bytes: ArrayBuffer; mimeType: string } | null> {
+  const admin = adminClient();
+  const { data, error } = await admin.rpc("fhir_document_for_download", {
+    p_client_id: clientId,
+    p_document_id: documentId,
+  });
+  if (error) throw new FhirDbError(error.message);
+  const row = data?.[0];
+  if (!row) return null;
+  const file = await admin.storage.from("patient-documents").download(row.storage_path);
+  if (file.error || !file.data) return null;
+  return { bytes: await file.data.arrayBuffer(), mimeType: row.mime_type };
 }

@@ -4,6 +4,7 @@ import {
   ChevronRight,
   History,
   Hospital,
+  Server,
   Share2,
   ShieldCheck,
   UserRound,
@@ -29,6 +30,7 @@ export default async function SharingPage() {
     { data: consents, error: consentsError },
     { data: history, error: historyError },
     { data: registrations, error: registrationsError },
+    { data: systems, error: systemsError },
   ] = await Promise.all([
     supabase.rpc("get_my_sharing_consents"),
     supabase.rpc("get_my_access_history", { p_limit: 50 }),
@@ -37,8 +39,10 @@ export default async function SharingPage() {
       .from("hospital_patient_registrations")
       .select("id, registered_at, hospital_mrn, hospital:hospitals(name)")
       .order("registered_at", { ascending: false }),
+    // D64: hospital systems that read the record through the FHIR API, per day.
+    supabase.rpc("get_my_system_access", { p_days: 90 }),
   ]);
-  if (consentsError || historyError || registrationsError)
+  if (consentsError || historyError || registrationsError || systemsError)
     throw new Error("Could not load sharing information");
 
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
@@ -166,6 +170,29 @@ export default async function SharingPage() {
                 </li>
               ))}
             </ol>
+          )}
+        </SectionCard>
+        <SectionCard title={t("systemsTitle")} icon={Server} className="lg:col-span-2">
+          <p className="text-muted-foreground -mt-2 mb-4 text-sm">{t("systemsSubtitle")}</p>
+          {systems.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("systemsEmpty")}</p>
+          ) : (
+            <ul className="divide-y text-sm" aria-label={t("systemsTitle")}>
+              {systems.map((s, i) => (
+                <li
+                  key={`${s.day}-${i}`}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <span>
+                    {t("systemRead", { hospital: s.hospital_name, system: s.client_name })}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {format.dateTime(new Date(`${s.day}T12:00:00Z`), { dateStyle: "medium" })} ·{" "}
+                    {t("systemRequests", { count: s.requests })}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </SectionCard>
         <SectionCard title={t("registrationsTitle")} icon={Hospital} className="lg:col-span-2">

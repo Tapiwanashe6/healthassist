@@ -67,7 +67,8 @@
     "privacy": "My data",
     "messages": "Messages",
     "insights": "Insights",
-    "security": "Security"
+    "security": "Security",
+    "integrations": "Integrations"
   },
   "provenance": {
     "patient_reported": "Patient-reported",
@@ -268,7 +269,12 @@
       "unjustified": "Reviewed: not justified",
       "needs_follow_up": "Reviewed: needs follow-up"
     },
-    "emergencyExplainer": "Emergency access lets a doctor read your record without your permission when you cannot give it. It is read-only, lasts at most an hour, and an administrator reviews every case."
+    "emergencyExplainer": "Emergency access lets a doctor read your record without your permission when you cannot give it. It is read-only, lasts at most an hour, and an administrator reviews every case.",
+    "systemsTitle": "Hospital systems that read your record",
+    "systemsSubtitle": "Hospital computer systems connected to HealthAssist can read the records you can see here from the hospitals where you are registered: that hospital's own records, and others only if you shared them with it. Each day they did is listed.",
+    "systemsEmpty": "No hospital system has read your record in the last 90 days.",
+    "systemRead": "{hospital} system “{system}” read your record",
+    "systemRequests": "{count, plural, one {# request} other {# requests}}"
   },
   "doctor": {
     "greeting": "Good day, {name}",
@@ -630,7 +636,18 @@
     "phone_code_invalid": "That code is not right. Check the text message and try again.",
     "sms_unavailable": "Text messages are not available yet.",
     "sms_send_failed": "We could not send the text message. Please try again later.",
-    "delivery_not_claimed": "That notification is not being sent right now."
+    "delivery_not_claimed": "That notification is not being sent right now.",
+    "fhir_client_name_required": "Give the system a name of 3 to 120 characters.",
+    "invalid_jwks": "The key set must be a JSON Web Key Set with 1 to 5 public RS384 or ES384 (P-384) keys, each with a key ID, and no private key parts.",
+    "fhir_client_not_found": "That system is not registered.",
+    "fhir_client_not_pending": "That system is not waiting for approval.",
+    "fhir_client_revoked": "That system's access is already revoked.",
+    "revoke_reason_required": "Give a reason of 10 to 500 characters.",
+    "fhir_client_inactive": "That system is not active.",
+    "invalid_assertion": "The system's sign-in assertion is not valid.",
+    "assertion_replayed": "That sign-in assertion was already used.",
+    "fhir_scope_denied": "That system may not read this kind of record.",
+    "fhir_unsupported_type": "That kind of record is not available through the API."
   },
   "licence": {
     "status": {
@@ -1398,7 +1415,9 @@
       "security_alert": "A security alert needs attention",
       "mfa_removed": "Two-step sign-in was removed from your account",
       "document_quarantined": "A file you uploaded was blocked by the virus scan",
-      "delivery_paused": "We stopped sending {kind} notifications because they could not be delivered. Check your settings."
+      "delivery_paused": "We stopped sending {kind} notifications because they could not be delivered. Check your settings.",
+      "fhir_client_pending": "A hospital system is waiting for API approval",
+      "fhir_client_approved": "A hospital system you registered was approved"
     },
     "settingsLink": "Email and text message settings"
   },
@@ -1864,5 +1883,44 @@
     "manage": "Manage all notification settings",
     "invalidTitle": "This link doesn't work",
     "invalid": "The unsubscribe link is incomplete or has been changed. You can choose your notifications in your settings after signing in."
+  },
+  "integrations": {
+    "title": "Integrations",
+    "subtitle": "Hospital computer systems that read patient records through the FHIR API. Read-only; every request is logged and patients can see it.",
+    "endpointsTitle": "Connection details",
+    "baseUrl": "FHIR base URL",
+    "tokenUrl": "Token URL",
+    "endpointsNote": "Systems authenticate with SMART Backend Services: they sign a short JWT (RS384 or ES384) with their private key and exchange it for a 5-minute access token. The client ID is the system's ID shown below.",
+    "registerTitle": "Register a system",
+    "registerNote": "Paste the system's public key set (JWKS). Never paste a private key. A platform administrator must approve the system before it can connect.",
+    "name": "System name",
+    "nameHint": "For example, the hospital's electronic record system.",
+    "jwks": "Public key set (JWKS, JSON)",
+    "access": "What it may read",
+    "accessAll": "All supported record types",
+    "accessHint": "Or choose only some:",
+    "register": "Register system",
+    "registeredMessage": "System registered. It can connect once a platform administrator approves it.",
+    "clientsTitle": "Registered systems",
+    "clientsEmpty": "No systems are registered yet.",
+    "clientId": "Client ID",
+    "hospital": "Hospital",
+    "scopes": "May read",
+    "scopesAll": "All supported record types",
+    "registeredOn": "Registered {date}",
+    "approvedOn": "Approved {date}",
+    "revokedOn": "Revoked {date}: {reason}",
+    "usage": "Last 7 days: {requests, plural, one {# request} other {# requests}} about {patients, plural, one {# patient} other {# patients}}",
+    "status": {
+      "pending": "Waiting for approval",
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "approve": "Approve",
+    "approved": "System approved. It can connect now.",
+    "revokeReason": "Reason for revoking",
+    "revoke": "Revoke access",
+    "revoked": "Access revoked. The system can no longer connect.",
+    "approvePending": "Only a platform administrator can approve a system."
   }
 }

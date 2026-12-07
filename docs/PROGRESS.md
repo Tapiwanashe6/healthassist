@@ -398,6 +398,41 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - Texts wait out quiet hours in the person's jurisdiction, not their own time zone.
 - See SECURITY_REVIEW.md §3c.
 
+## Phase 10 · FHIR read API — complete (2026-12-07); D61–D65 approved
+
+### Built
+
+| Area     | What exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database | Migrations `20261214100000` (`fhir_volume` alert kind) and `20261214100100`: `fhir_clients` (public JWKS only, `private.jwks_is_public`), `private.fhir_assertion_jtis`, `fhir_access_days`, `alert_fhir_patients_1h`; `register_fhir_client`, `approve_fhir_client`, `revoke_fhir_client`; service-role `fhir_client_for_auth`, `record_fhir_assertion`, `fhir_search`, `fhir_everything`, `fhir_document_for_download`; the rule `private.system_can_view` and `private.fhir_rows`; `get_my_system_access`, `get_fhir_client_usage` |
+| Server   | `/api/v1/fhir`: `metadata`, `.well-known/smart-configuration`, `auth/token` (SMART Backend Services, jose), reads and searches, paged `Patient/{id}/$everything`, `Binary/{id}`; OperationOutcome errors; pure R4 mapping in `src/server/fhir/map.ts`                                                                                                                                                                                                                                                                                 |
+| Admin UI | "Integrations": register a system (name, public key set, record types), 7-day counts, approve (platform admin), revoke with a reason                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Patient  | "Hospital systems that read your record" on Sharing & access, per day                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Config   | No new secrets: access tokens use a key derived from `APP_SIGNING_SECRET`. `jose` added; `ajv` (dev) and the official R4 JSON schema (`tests/fixtures/fhir-r4.schema.json.gz`) for tests                                                                                                                                                                                                                                                                                                                                              |
+
+### Verified
+
+| Suite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pgTAP: 62 new (file `16_fhir`). Key-set checks; who may register, approve and revoke; notifications and audit; pending and revoked clients read nothing; signed-in users cannot call the read or token functions; assertion replay and lifetime; the access rule without and with consent (other hospitals, unreleased results, patient-reported medicines), consent revocation; `$everything`; scope limits; page size; practitioner licence status; per-day rows; audit with counts only; what patients and admins see; the volume alert; posture. 836 in all. |
+| Vitest: every resource type, a search Bundle, OperationOutcome and the CapabilityStatement validate against the official R4 schema (and invalid ones fail); ICD-10, LOINC and ATC rules; no national ID; SMART scopes (no writes, user or patient scopes). 146 in all.                                                                                                                                                                                                                                                                                           |
+| Playwright: a fictional system is registered (a private key is refused), approved, gets a token and reads Esther and `$everything` (paged, no unreleased result); refused for an unregistered patient, bulk search and writes; tampered token, replayed, expired, long-lived, wrong-audience and wrong-key assertions, write scope; the patient sees the access; revocation stops a live token; axe and CSP checks on Integrations for both admins. 58 in all, run twice.                                                                                        |
+| Prettier, ESLint, TypeScript, DB lint, production build, `pnpm audit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+### Exit criteria (ARCHITECTURE §12.11)
+
+- [x] (a) Database tests for every Phase 10 rule and the posture
+- [x] (b) Schema validation of every resource in unit tests
+- [x] (c) End-to-end with a fictional hospital system; accessibility on the new pages
+- [ ] CI on GitHub passes for `phase-10-fhir`
+
+### Known limitations and things to review
+
+- Tested only with a fictional system; a conformance test with a real hospital system is needed (SECURITY_REVIEW O14).
+- LOINC and ATC codes come from a short list; other tests and medicines are sent as text.
+- `Binary` returns the stored file, not a FHIR Binary resource.
+- See SECURITY_REVIEW.md §3d.
+
 ## Next
 
 1. ~~Approve D18–D22~~ — approved; D23 added.
@@ -410,7 +445,8 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 8. ~~Phase 7b (messaging, body diagram, analytics)~~ — built on `phase-7b-messaging-insights`; D46–D50 approved 2026-12-06.
 9. ~~Phase 8 (hardening)~~ — built on `phase-8-hardening`; D51–D55 approved 2026-12-06.
 10. ~~Phase 9 (email & SMS notifications)~~ — built on `phase-9-notifications`; D56–D60 approved 2026-12-07.
-11. Next: FHIR integration (Phase 10, to be planned), and the remaining open items in SECURITY_REVIEW.md §4 before any real data (legal review, penetration test, manual accessibility review, pharmacist and Kinyarwanda review, operations runbook, ClamAV and the email and SMS providers in production).
+11. ~~Phase 10 (FHIR read API)~~ — built on `phase-10-fhir`; D61–D65 approved 2026-12-07.
+12. Next: the remaining open items in SECURITY_REVIEW.md §4 before any real data (legal review, penetration test, manual accessibility review, pharmacist and Kinyarwanda review, operations runbook, ClamAV and the email and SMS providers in production).
 
 ## Open questions for the product owner
 

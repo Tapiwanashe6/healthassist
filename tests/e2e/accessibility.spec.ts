@@ -75,6 +75,7 @@ test("hospital administration", async ({ page }) => {
     "/admin/audit",
     "/admin/insights",
     "/admin/security",
+    "/admin/integrations",
   ]);
 });
 
@@ -87,6 +88,7 @@ test("platform administration and licence verification", async ({ page }) => {
     "/admin/emergency",
     "/admin/insights",
     "/admin/security",
+    "/admin/integrations",
     "/admin/notifications/settings",
   ]);
   await page.context().clearCookies();

@@ -121,6 +121,10 @@ export function describeNotification(
       return { key: "data_request_refusal_proposed", kind, href: "/admin/data-requests" };
     case "security.alert":
       return { key: "security_alert", hospital, href: ws({ admin: "/admin/security" }) };
+    case "fhir.client_pending":
+      return { key: "fhir_client_pending", href: ws({ admin: "/admin/integrations" }) };
+    case "fhir.client_approved":
+      return { key: "fhir_client_approved", href: ws({ admin: "/admin/integrations" }) };
     case "security.mfa_removed":
       return { key: "mfa_removed", href: "/mfa" };
     case "document.quarantined":

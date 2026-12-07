@@ -1412,6 +1412,140 @@ export type Database = {
           },
         ];
       };
+      fhir_access_days: {
+        Row: {
+          client_id: string;
+          day: string;
+          first_at: string;
+          hospital_id: string;
+          last_at: string;
+          patient_id: string;
+          requests: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          day: string;
+          first_at?: string;
+          hospital_id: string;
+          last_at?: string;
+          patient_id: string;
+          requests?: number;
+        };
+        Update: {
+          client_id?: string;
+          day?: string;
+          first_at?: string;
+          hospital_id?: string;
+          last_at?: string;
+          patient_id?: string;
+          requests?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fhir_access_days_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "fhir_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fhir_access_days_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fhir_access_days_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fhir_clients: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          hospital_id: string;
+          id: string;
+          jwks: NonNullable<Json>;
+          name: string;
+          registered_by: string;
+          resource_types: string[];
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          status: Database["public"]["Enums"]["fhir_client_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          hospital_id: string;
+          id?: string;
+          jwks: NonNullable<Json>;
+          name: string;
+          registered_by: string;
+          resource_types?: string[];
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          status?: Database["public"]["Enums"]["fhir_client_status"];
+          updated_at?: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          hospital_id?: string;
+          id?: string;
+          jwks?: NonNullable<Json>;
+          name?: string;
+          registered_by?: string;
+          resource_types?: string[];
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          status?: Database["public"]["Enums"]["fhir_client_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fhir_clients_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fhir_clients_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fhir_clients_registered_by_fkey";
+            columns: ["registered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fhir_clients_revoked_by_fkey";
+            columns: ["revoked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       hospital_memberships: {
         Row: {
           created_at: string;
@@ -1751,6 +1885,7 @@ export type Database = {
           alert_emergency_hospital_24h: number;
           alert_emergency_patient_24h: number;
           alert_failed_lookups_24h: number;
+          alert_fhir_patients_1h: number;
           alert_sign_in_failures_15m: number;
           code: string;
           created_at: string;
@@ -1773,6 +1908,7 @@ export type Database = {
           alert_emergency_hospital_24h?: number;
           alert_emergency_patient_24h?: number;
           alert_failed_lookups_24h?: number;
+          alert_fhir_patients_1h?: number;
           alert_sign_in_failures_15m?: number;
           code: string;
           created_at?: string;
@@ -1794,6 +1930,7 @@ export type Database = {
           alert_emergency_hospital_24h?: number;
           alert_emergency_patient_24h?: number;
           alert_failed_lookups_24h?: number;
+          alert_fhir_patients_1h?: number;
           alert_sign_in_failures_15m?: number;
           code?: string;
           created_at?: string;
@@ -3962,6 +4099,7 @@ export type Database = {
         Args: { p_content: string; p_pre_consultation_id: string };
         Returns: number;
       };
+      approve_fhir_client: { Args: { p_client_id: string }; Returns: undefined };
       begin_phone_verification: { Args: { p_phone: string; p_user_id: string }; Returns: string };
       book_appointment: {
         Args: {
@@ -4054,6 +4192,37 @@ export type Database = {
       };
       discard_encounter_draft: { Args: { p_encounter_id: string }; Returns: undefined };
       end_doctor_schedule: { Args: { p_schedule_id: string }; Returns: undefined };
+      fhir_client_for_auth: {
+        Args: { p_client_id: string };
+        Returns: {
+          hospital_active: boolean;
+          hospital_id: string;
+          jwks: Json;
+          resource_types: string[];
+          status: Database["public"]["Enums"]["fhir_client_status"];
+        }[];
+      };
+      fhir_document_for_download: {
+        Args: { p_client_id: string; p_document_id: string };
+        Returns: {
+          mime_type: string;
+          storage_path: string;
+        }[];
+      };
+      fhir_everything: { Args: { p_client_id: string; p_patient_id: string }; Returns: Json };
+      fhir_search: {
+        Args: {
+          p_client_id: string;
+          p_id?: string;
+          p_identifier?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_patient_id?: string;
+          p_since?: string;
+          p_type: string;
+        };
+        Returns: Json;
+      };
       get_available_slots: {
         Args: {
           p_days?: number;
@@ -4113,6 +4282,14 @@ export type Database = {
           reviewed_at: string;
           reviewer_name: string;
           session_id: string;
+        }[];
+      };
+      get_fhir_client_usage: {
+        Args: { p_days?: number };
+        Returns: {
+          client_id: string;
+          patients: number;
+          requests: number;
         }[];
       };
       get_hospital_appointments: {
@@ -4257,6 +4434,15 @@ export type Database = {
           status: Database["public"]["Enums"]["consent_status"];
         }[];
       };
+      get_my_system_access: {
+        Args: { p_days?: number };
+        Returns: {
+          client_name: string;
+          day: string;
+          hospital_name: string;
+          requests: number;
+        }[];
+      };
       get_my_workload: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4391,6 +4577,10 @@ export type Database = {
         Args: { p_clean: boolean; p_document_id: string; p_engine: string; p_signature?: string };
         Returns: Database["public"]["Enums"]["document_status"];
       };
+      record_fhir_assertion: {
+        Args: { p_client_id: string; p_expires_at: string; p_jti: string };
+        Returns: undefined;
+      };
       record_investigation_result: {
         Args: {
           p_comment?: string;
@@ -4433,6 +4623,10 @@ export type Database = {
           p_record_number: string;
         };
         Returns: Json;
+      };
+      register_fhir_client: {
+        Args: { p_hospital_id: string; p_jwks: Json; p_name: string; p_resource_types?: string[] };
+        Returns: string;
       };
       register_new_patient: {
         Args: {
@@ -4499,6 +4693,7 @@ export type Database = {
         Args: { p_comment?: string; p_result_id: string };
         Returns: undefined;
       };
+      revoke_fhir_client: { Args: { p_client_id: string; p_reason: string }; Returns: undefined };
       revoke_licence_verifier: {
         Args: { p_reason: string; p_verifier_id: string };
         Returns: undefined;
@@ -4666,6 +4861,7 @@ export type Database = {
       document_status: "pending" | "available" | "withdrawn" | "quarantined";
       emergency_review_outcome: "justified" | "unjustified" | "needs_follow_up";
       encounter_status: "draft" | "signed" | "superseded" | "discarded";
+      fhir_client_status: "pending" | "active" | "revoked";
       hospital_status: "pending" | "active" | "suspended";
       investigation_kind: "laboratory" | "imaging" | "other";
       invitation_status: "pending" | "accepted" | "revoked";
@@ -4705,7 +4901,8 @@ export type Database = {
         | "failed_lookups"
         | "sign_in_failures"
         | "data_request_overdue"
-        | "malware_blocked";
+        | "malware_blocked"
+        | "fhir_volume";
       sex_at_birth: "female" | "male" | "intersex" | "prefer_not_to_say";
       symptom_severity: "mild" | "moderate" | "severe" | "unknown";
       urgent_flag_source: "rule" | "model";
@@ -4850,6 +5047,7 @@ export const Constants = {
       document_status: ["pending", "available", "withdrawn", "quarantined"],
       emergency_review_outcome: ["justified", "unjustified", "needs_follow_up"],
       encounter_status: ["draft", "signed", "superseded", "discarded"],
+      fhir_client_status: ["pending", "active", "revoked"],
       hospital_status: ["pending", "active", "suspended"],
       investigation_kind: ["laboratory", "imaging", "other"],
       invitation_status: ["pending", "accepted", "revoked"],
@@ -4901,6 +5099,7 @@ export const Constants = {
         "sign_in_failures",
         "data_request_overdue",
         "malware_blocked",
+        "fhir_volume",
       ],
       sex_at_birth: ["female", "male", "intersex", "prefer_not_to_say"],
       symptom_severity: ["mild", "moderate", "severe", "unknown"],

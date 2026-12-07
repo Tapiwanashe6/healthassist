@@ -35,6 +35,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
     { href: "/admin/insights", label: t("insights"), icon: "insights" },
     { href: "/admin/security", label: t("security"), icon: "security" },
   );
+  if (hospital || isPlatformAdmin)
+    nav.push({ href: "/admin/integrations", label: t("integrations"), icon: "integrations" });
   if (isPlatformAdmin)
     nav.push(
       { href: "/admin/data-requests", label: t("dataRequests"), icon: "dataRequests" },

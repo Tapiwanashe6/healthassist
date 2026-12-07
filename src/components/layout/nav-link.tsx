@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   BarChart3,
   Building2,
+  Cable,
   CalendarDays,
   ClipboardList,
   Clock,
@@ -48,6 +49,7 @@ const icons = {
   messages: MessagesSquare,
   insights: BarChart3,
   security: ShieldAlert,
+  integrations: Cable,
 } as const;
 
 export type NavIcon = keyof typeof icons;
