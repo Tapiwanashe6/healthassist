@@ -424,7 +424,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - [x] (a) Database tests for every Phase 10 rule and the posture
 - [x] (b) Schema validation of every resource in unit tests
 - [x] (c) End-to-end with a fictional hospital system; accessibility on the new pages
-- [ ] CI on GitHub passes for `phase-10-fhir`
+- [x] CI on GitHub passes for `phase-10-fhir` (2026-12-07, [run 47793819973](https://github.com/Tapiwanashe6/healthassist/actions/runs/47793819973))
 
 ### Known limitations and things to review
 
