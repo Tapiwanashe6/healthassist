@@ -461,7 +461,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - [x] (b) Unit tests for rotation, deployment checks and reports
 - [x] (c) End-to-end through the new functions and the DPO mailbox
 - [x] (d) A backup restored and checked
-- [ ] CI on GitHub passes for `phase-11-readiness`
+- [x] CI on GitHub passes for `phase-11-readiness` (2026-12-07, [run 47800035006](https://github.com/Tapiwanashe6/healthassist/actions/runs/47800035006))
 
 ### Known limitations and things to review
 
