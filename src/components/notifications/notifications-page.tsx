@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Bell } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
@@ -37,7 +38,18 @@ export async function NotificationsPage({ workspace }: { workspace: Workspace })
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Link
+            href={`/${workspace}/notifications/settings`}
+            className="text-brand-blue text-sm font-medium hover:underline"
+          >
+            {t("settingsLink")}
+          </Link>
+        }
+      />
       <SectionCard title={t("title")} icon={Bell} className="max-w-3xl">
         {unread > 0 && (
           <ActionForm

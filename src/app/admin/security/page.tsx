@@ -1,4 +1,4 @@
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { Send, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { TextField } from "@/components/forms/form-controls";
@@ -21,7 +21,7 @@ export default async function SecurityPage() {
   const { isPlatformAdmin } = await getAdminContext();
   const supabase = await createClient();
   const [t, format] = await Promise.all([getTranslations("security"), getFormatter()]);
-  const [{ data: alerts, error }, chain] = await Promise.all([
+  const [{ data: alerts, error }, chain, deliveries] = await Promise.all([
     supabase
       .from("security_alerts")
       .select(
@@ -30,6 +30,8 @@ export default async function SecurityPage() {
       .order("created_at", { ascending: false })
       .limit(100),
     isPlatformAdmin ? supabase.rpc("verify_audit_chain") : Promise.resolve(null),
+    // D58: delivery totals for the last 7 days (counts only).
+    isPlatformAdmin ? supabase.rpc("get_delivery_counts", { p_days: 7 }) : Promise.resolve(null),
   ]);
   if (error) throw new Error("Could not load alerts");
   const when = (iso: string) =>
@@ -120,6 +122,41 @@ export default async function SecurityPage() {
               </p>
             )}
             <p className="text-muted-foreground mt-3 text-xs">{t("chainHint")}</p>
+          </SectionCard>
+        )}
+
+        {isPlatformAdmin && (
+          <SectionCard title={t("deliveriesTitle")} icon={Send}>
+            {!deliveries?.data?.length ? (
+              <p className="text-muted-foreground text-sm">{t("deliveriesNone")}</p>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{t("deliveriesTitle")}</caption>
+                <thead>
+                  <tr className="border-b">
+                    <th scope="col" className="py-1.5 font-medium">
+                      {t("deliveriesChannel")}
+                    </th>
+                    <th scope="col" className="py-1.5 font-medium">
+                      {t("deliveriesStatus")}
+                    </th>
+                    <th scope="col" className="py-1.5 text-right font-medium">
+                      {t("deliveriesTotal")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {deliveries.data.map((r) => (
+                    <tr key={`${r.channel}-${r.status}`}>
+                      <td className="py-1.5">{t(`deliveryChannels.${r.channel}`)}</td>
+                      <td className="py-1.5">{t(`deliveryStatuses.${r.status}`)}</td>
+                      <td className="py-1.5 text-right tabular-nums">{r.total}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="text-muted-foreground mt-3 text-xs">{t("deliveriesHint")}</p>
           </SectionCard>
         )}
       </div>

@@ -92,6 +92,8 @@ test("an idle session is warned, then signed out", async ({ page }) => {
   await page.clock.install();
   await page.goto("/patient");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello, Alice");
+  // The watcher starts counting when the page hydrates; jump the clock only after that.
+  await page.waitForLoadState("networkidle");
 
   // Patients: 30 minutes (Rwanda's setting); the warning comes a minute before.
   await page.clock.fastForward("29:10");

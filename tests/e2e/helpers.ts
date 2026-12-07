@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 
 /** Seeded fictional accounts (supabase/seed.sql). Local-only password. */
@@ -96,22 +97,71 @@ export async function signIn(
 
 const MAILPIT = "http://127.0.0.1:54324";
 
-/** Reads the newest email sent to `to` from the local Mailpit inbox. */
+type MailSummary = { ID: string; Subject: string };
+type MailMessage = { Subject: string; Text: string; HTML: string };
+
+async function mailpitSearch(query: string): Promise<MailSummary[]> {
+  const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(query)}`);
+  return ((await res.json()) as { messages?: MailSummary[] }).messages ?? [];
+}
+
+async function mailpitMessage(id: string): Promise<MailMessage> {
+  return (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as MailMessage;
+}
+
+/** Reads the newest sign-in link email sent to `to` (notification emails are skipped). */
 export async function latestEmailLink(to: string): Promise<string> {
   for (let attempt = 0; attempt < 20; attempt++) {
-    const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`);
-    const { messages } = (await res.json()) as { messages: { ID: string }[] };
-    if (messages?.length) {
-      const msg = (await (await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json()) as {
-        HTML: string;
-      };
+    for (const m of await mailpitSearch(`to:${to}`)) {
+      const msg = await mailpitMessage(m.ID);
       // Our templates link to /auth/confirm?token_hash=… (supabase/templates).
-      const link = msg.HTML.match(/href="(https?:\/\/[^"]*\/auth\/confirm[^"]*)"/)?.[1];
+      const link = msg.HTML?.match(/href="(https?:\/\/[^"]*\/auth\/confirm[^"]*)"/)?.[1];
       if (link) return link.replaceAll("&amp;", "&");
     }
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`No email for ${to}`);
+}
+
+/** Every email Mailpit holds for `to`, newest first. */
+export async function mailTo(to: string): Promise<MailMessage[]> {
+  return Promise.all((await mailpitSearch(`to:${to}`)).map((m) => mailpitMessage(m.ID)));
+}
+
+/** Waits for an email to `to` whose subject contains `subject`. */
+export async function waitForMail(to: string, subject: string): Promise<MailMessage> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const found = (await mailTo(to)).find((m) => m.Subject.includes(subject));
+    if (found) return found;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`No email "${subject}" for ${to}`);
+}
+
+/** The test SMS provider delivers into Mailpit (src/server/notifications/providers.ts). */
+export const smsAddress = (phone: string) => `sms-${phone.replace(/\D/g, "")}@sms.test`;
+
+/** The local worker secret, from .env.local (generated per machine and per CI run). */
+function workerSecret(): string {
+  const line = readFileSync(".env.local", "utf8")
+    .split("\n")
+    .find((l) => l.startsWith("DELIVERY_WORKER_SECRET="));
+  if (!line) throw new Error("DELIVERY_WORKER_SECRET is missing from .env.local");
+  return line.slice("DELIVERY_WORKER_SECRET=".length).trim();
+}
+
+/** Runs the delivery worker (as pg_cron would) until nothing due is left. */
+export async function runDeliveries(baseURL = "http://localhost:3100") {
+  for (let pass = 0; pass < 30; pass++) {
+    const res = await fetch(`${baseURL}/api/internal/deliveries/run`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${workerSecret()}` },
+    });
+    expect(res.status).toBe(200);
+    const { claimed } = (await res.json()) as { claimed: number };
+    if (claimed === 0) return;
+  }
+  throw new Error("The delivery worker did not finish");
 }
 
 /** Registers a new fictional patient account through the UI (email confirmation via Mailpit). */

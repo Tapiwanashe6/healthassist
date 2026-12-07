@@ -622,7 +622,15 @@
     "security_alert_not_found": "This alert isn't available.",
     "security_alert_acknowledged": "This alert has already been acknowledged.",
     "document_quarantined": "This file was blocked by the virus scan and has not been added. It was deleted.",
-    "document_scan_unavailable": "Files can't be checked for viruses right now, so nothing was added. Please try again later."
+    "document_scan_unavailable": "Files can't be checked for viruses right now, so nothing was added. Please try again later.",
+    "security_email_required": "Security notices are always sent by email.",
+    "phone_not_verified": "Verify your mobile number before turning on text messages.",
+    "invalid_phone": "Enter the number in international format, starting with + and the country code (for example +250 788 123 456).",
+    "no_pending_verification": "That code has expired or was already used. Ask for a new one.",
+    "phone_code_invalid": "That code is not right. Check the text message and try again.",
+    "sms_unavailable": "Text messages are not available yet.",
+    "sms_send_failed": "We could not send the text message. Please try again later.",
+    "delivery_not_claimed": "That notification is not being sent right now."
   },
   "licence": {
     "status": {
@@ -1389,8 +1397,10 @@
       "data_request_refusal_proposed": "A refusal of a {kind} request needs your confirmation",
       "security_alert": "A security alert needs attention",
       "mfa_removed": "Two-step sign-in was removed from your account",
-      "document_quarantined": "A file you uploaded was blocked by the virus scan"
-    }
+      "document_quarantined": "A file you uploaded was blocked by the virus scan",
+      "delivery_paused": "We stopped sending {kind} notifications because they could not be delivered. Check your settings."
+    },
+    "settingsLink": "Email and text message settings"
   },
   "emergency": {
     "title": "Emergency access",
@@ -1713,6 +1723,146 @@
     "chainIntact": "Verified: all {count} entries are intact and in order.",
     "chainBroken": "The audit log has been altered at entry {seq}. Treat this as a security incident.",
     "chainUnavailable": "The check could not run.",
-    "chainHint": "Each entry is linked to the one before by a hash, so changing or removing an entry is detected here."
+    "chainHint": "Each entry is linked to the one before by a hash, so changing or removing an entry is detected here.",
+    "deliveriesTitle": "Email and text messages (7 days)",
+    "deliveriesNone": "Nothing sent in the last 7 days.",
+    "deliveriesChannel": "Channel",
+    "deliveriesStatus": "Status",
+    "deliveriesTotal": "Total",
+    "deliveryChannels": {
+      "email": "Email",
+      "sms": "Text message"
+    },
+    "deliveryStatuses": {
+      "pending": "Waiting",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Not delivered",
+      "skipped": "Not sent"
+    },
+    "deliveriesHint": "Totals only. Messages carry no health details; failures are retried, and repeated bounces pause that person's channel."
+  },
+  "outbound": {
+    "subject": "HealthAssist: {summary}",
+    "smsPrefix": "HealthAssist:",
+    "signIn": "Sign in to see it: {url}",
+    "signInLink": "Sign in to HealthAssist",
+    "more": "{count, plural, one {# more update like this is waiting.} other {# more updates like this are waiting.}}",
+    "privacyNote": "For your privacy, our emails and text messages never contain health details. Everything is in HealthAssist after you sign in.",
+    "securityNote": "Security notices are always sent and can't be turned off.",
+    "unsubscribe": "Stop emails like this: {url}",
+    "manage": "Choose which notifications you get: {url}",
+    "phoneCode": "HealthAssist code: {code}. It expires in 10 minutes. Never share it with anyone.",
+    "templates": {
+      "security_mfa_removed": "The authenticator for your two-step sign-in was removed. If this wasn't you, contact HealthAssist at once.",
+      "security_alert": "There is a new security alert to review.",
+      "access_emergency_opened": "Your record was opened in an emergency. You can see who opened it and why.",
+      "access_emergency_reviewed": "An emergency opening of a record has been reviewed.",
+      "document_quarantined": "A file you uploaded was blocked by the virus scan.",
+      "message_received": "You have a new message.",
+      "message_urgent": "A message marked urgent is waiting.",
+      "message_closed": "A conversation has been closed.",
+      "encounter_signed": "A visit record has been added to your health record.",
+      "encounter_amended": "A visit record in your health record was corrected.",
+      "result_released": "A test result is ready to view.",
+      "appointment": "There is an update about an appointment.",
+      "data_request_received": "A data-protection request is waiting for an answer.",
+      "data_request_answered": "Your data-protection request has been answered.",
+      "data_request_refusal_proposed": "A refusal of a data-protection request is waiting for a second administrator.",
+      "emergency_review_needed": "An emergency opening of a record is waiting for review.",
+      "pre_consultation_shared": "A patient shared a pre-consultation summary with you.",
+      "pre_consultation_urgent_advice": "A patient was given urgent-care advice in a pre-consultation.",
+      "invitation_received": "You have been invited to join a hospital on HealthAssist.",
+      "invitation_accepted": "An invitation you sent has been accepted.",
+      "licence": "There is an update about a medical licence.",
+      "licence_verifier_granted": "You can now verify medical licences.",
+      "patient_registered_at_hospital": "A hospital registered you as a patient. You can check who can see your record."
+    }
+  },
+  "notificationSettings": {
+    "title": "Email and text messages",
+    "subtitle": "Choose which notifications also reach you outside HealthAssist. Everything always appears in your notifications here.",
+    "backToInbox": "Back to notifications",
+    "choicesTitle": "What we send you",
+    "privacyNote": "For your privacy, emails and text messages never contain health details, patient names or hospital names: only what kind of update it is, and a link to sign in.",
+    "category": "Kind of notification",
+    "email": "Email",
+    "sms": "Text message",
+    "alwaysOn": "always on",
+    "save": "Save choices",
+    "saved": "Your choices are saved.",
+    "securityNote": "Security notices (for example, when your record is opened in an emergency) are always sent by email.",
+    "categories": {
+      "security": {
+        "label": "Security",
+        "hint": "Emergency access to your record, sign-in changes, security alerts"
+      },
+      "messages": {
+        "label": "Messages",
+        "hint": "New messages and replies (at most one email every 15 minutes)"
+      },
+      "record": {
+        "label": "Health record",
+        "hint": "Visit records and released test results"
+      },
+      "appointments": {
+        "label": "Appointments",
+        "hint": "Requests, times and changes"
+      },
+      "requests": {
+        "label": "Data requests",
+        "hint": "Copies, corrections, erasure and objections"
+      },
+      "work": {
+        "label": "Work queue",
+        "hint": "Emergency reviews and shared pre-consultations"
+      },
+      "account": {
+        "label": "Account",
+        "hint": "Invitations, licences and hospital registration"
+      }
+    },
+    "phoneTitle": "Mobile number for text messages",
+    "smsUnavailable": "Text messages are not available yet. You will still get email and in-app notifications.",
+    "phoneIntro": "Add a mobile number to get text messages. We send a code to check it is yours. Texts are not sent between 21:00 and 07:00, except security notices.",
+    "phoneLabel": "Mobile number",
+    "phoneHint": "International format, for example +250 788 123 456",
+    "sendCode": "Send code",
+    "codeSent": "We sent a 6-digit code to that number. It expires in 10 minutes.",
+    "codeLabel": "Code from the text message",
+    "codeHint": "6 digits",
+    "confirmCode": "Verify number",
+    "phoneVerified": "Text messages go to {phone}.",
+    "removePhone": "Remove number",
+    "phoneRemoved": "Your number is removed and text messages are off.",
+    "paused": {
+      "email": "We stopped sending email because messages to your address could not be delivered.",
+      "sms": "We stopped sending text messages because they could not be delivered to your number."
+    },
+    "resume": {
+      "email": "Start email again",
+      "sms": "Start text messages again"
+    },
+    "resumed": "Notifications will be sent again.",
+    "historyTitle": "Recently sent",
+    "historyEmpty": "Nothing has been sent outside HealthAssist yet.",
+    "status": {
+      "pending": "Waiting",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Not delivered",
+      "skipped": "Not sent"
+    }
+  },
+  "unsubscribe": {
+    "title": "Stop these emails?",
+    "confirm": "You will no longer get emails about: {category}. You can turn them back on in your settings.",
+    "submit": "Stop these emails",
+    "securityNote": "Security notices are always sent and are not affected.",
+    "doneTitle": "Unsubscribed",
+    "done": "You will no longer get emails about: {category}.",
+    "manage": "Manage all notification settings",
+    "invalidTitle": "This link doesn't work",
+    "invalid": "The unsubscribe link is incomplete or has been changed. You can choose your notifications in your settings after signing in."
   }
 }

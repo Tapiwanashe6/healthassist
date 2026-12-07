@@ -30,7 +30,7 @@ async function check(page: Page, paths: string[]) {
 }
 
 test("public pages", async ({ page }) => {
-  await check(page, ["/", "/login", "/register"]);
+  await check(page, ["/", "/login", "/register", "/unsubscribe?t=invalid"]);
 });
 
 test("patient workspace", async ({ page }) => {
@@ -45,6 +45,7 @@ test("patient workspace", async ({ page }) => {
     "/patient/privacy",
     "/patient/notifications",
     "/patient/messages",
+    "/patient/notifications/settings",
   ]);
 });
 
@@ -59,6 +60,7 @@ test("doctor workspace", async ({ page }) => {
     "/doctor/profile",
     "/doctor/notifications",
     "/doctor/messages",
+    "/doctor/notifications/settings",
   ]);
 });
 
@@ -85,6 +87,7 @@ test("platform administration and licence verification", async ({ page }) => {
     "/admin/emergency",
     "/admin/insights",
     "/admin/security",
+    "/admin/notifications/settings",
   ]);
   await page.context().clearCookies();
   await signIn(page, users.licenceOfficer);

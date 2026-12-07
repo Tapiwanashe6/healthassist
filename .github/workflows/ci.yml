@@ -73,6 +73,13 @@ jobs:
             # and the EICAR-only test scanner (no ClamAV daemon in CI).
             echo "APP_SIGNING_SECRET=$(openssl rand -hex 32)"
             echo "MALWARE_SCANNER=test"
+            # Phase 9: notification email and test texts go to Mailpit; the
+            # worker secret is fresh per run (e2e reads it from .env.local).
+            echo "DELIVERY_WORKER_SECRET=$(openssl rand -hex 32)"
+            echo "SMTP_HOST=127.0.0.1"
+            echo "SMTP_PORT=54325"
+            echo "EMAIL_FROM=HealthAssist <no-reply@healthassist.example>"
+            echo "SMS_PROVIDER=test"
           } > .env.local
           pnpm build
 

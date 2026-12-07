@@ -20,7 +20,8 @@
     "db:types": "supabase gen types typescript --local > src/types/database.ts && prettier --write src/types/database.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm db:test",
     "test:e2e": "playwright test",
-    "eval": "vitest run --config vitest.eval.config.mts"
+    "eval": "vitest run --config vitest.eval.config.mts",
+    "deliveries:configure": "node scripts/configure-delivery-worker.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -30,6 +31,7 @@
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
     "next-intl": "^4.16.3",
+    "nodemailer": "^10.6.4",
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

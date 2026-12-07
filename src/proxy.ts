@@ -20,6 +20,7 @@ const PROTECTED_PREFIXES = [
   "/onboarding",
   "/dashboard",
   "/mfa",
+  "/settings",
 ];
 const AUTH_PAGES = ["/login", "/register"];
 

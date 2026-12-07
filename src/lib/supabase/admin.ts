@@ -25,6 +25,13 @@ import type { Database, Json } from "@/types/database";
  *      quarantined file (D53), after the upload action checked, as the
  *      signed-in user, that the document is theirs.
  *
+ * 4. Phase 9 notification delivery (D56–D60):
+ *    - the delivery worker claims and completes outbox rows; it receives a
+ *      template key, an address and a language, never notification text;
+ *    - starting phone verification for the signed-in user (requireViewer
+ *      first), so the code goes to the phone, never back to the browser;
+ *    - unsubscribing one category after the signed link has been checked.
+ *
  * Nothing here reads patient data or bypasses RLS for reading.
  */
 function adminClient() {
@@ -214,4 +221,64 @@ export async function recordDocumentScan(args: {
 /** Deletes a quarantined file's bytes; the row and its audit trail stay. */
 export async function deleteQuarantinedFile(storagePath: string) {
   await adminClient().storage.from("patient-documents").remove([storagePath]);
+}
+
+// -----------------------------------------------------------------------------
+// Phase 9 (D56–D60)
+// -----------------------------------------------------------------------------
+export type ClaimedDelivery = {
+  id: string;
+  user_id: string;
+  channel: "email" | "sms";
+  category: Database["public"]["Enums"]["notification_category"];
+  template: string;
+  item_count: number;
+  locale: string;
+  email: string | null;
+  phone: string | null;
+};
+
+export async function claimDeliveries(limit: number): Promise<ClaimedDelivery[]> {
+  const { data, error } = await adminClient().rpc("claim_notification_deliveries", {
+    p_limit: limit,
+  });
+  if (error) throw new Error("Could not claim deliveries");
+  return (data ?? []) as ClaimedDelivery[];
+}
+
+export type DeliveryOutcome = "sent" | "retry" | "failed" | "skipped" | "bounced";
+
+export async function completeDelivery(id: string, outcome: DeliveryOutcome, errorCode?: string) {
+  const { error } = await adminClient().rpc("complete_notification_delivery", {
+    p_id: id,
+    p_outcome: outcome,
+    p_error: errorCode,
+  });
+  if (error) throw new Error("Could not complete a delivery");
+}
+
+/** Returns the code to send, or an error key (invalid_phone, rate_limited). */
+export async function beginPhoneVerification(
+  userId: string,
+  phone: string,
+): Promise<{ code: string } | { error: string }> {
+  const { data, error } = await adminClient().rpc("begin_phone_verification", {
+    p_user_id: userId,
+    p_phone: phone,
+  });
+  if (error) return { error: error.message };
+  return { code: data as string };
+}
+
+export async function unsubscribeCategory(
+  userId: string,
+  category: Database["public"]["Enums"]["notification_category"],
+  channel: "email" | "sms",
+) {
+  const { error } = await adminClient().rpc("unsubscribe_notification", {
+    p_user_id: userId,
+    p_category: category,
+    p_channel: channel,
+  });
+  if (error) throw new Error("Could not unsubscribe");
 }

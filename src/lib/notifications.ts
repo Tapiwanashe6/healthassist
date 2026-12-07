@@ -128,6 +128,9 @@ export function describeNotification(
         key: "document_quarantined",
         href: ws({ patient: "/patient/record", doctor: "/doctor/patients" }),
       };
+    // Phase 9 (D60): repeated bounces paused email or text messages.
+    case "delivery.paused":
+      return { key: "delivery_paused", kind, href: `${home}/notifications/settings` };
     default:
       return { key: "other", href: home };
   }

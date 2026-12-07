@@ -1760,6 +1760,8 @@ export type Database = {
           licensing_body: string | null;
           name: string;
           patient_idle_minutes: number;
+          sms_quiet_end: number;
+          sms_quiet_start: number;
           staff_idle_minutes: number;
           supported_locales: string[];
           timezone: string;
@@ -1780,6 +1782,8 @@ export type Database = {
           licensing_body?: string | null;
           name: string;
           patient_idle_minutes?: number;
+          sms_quiet_end?: number;
+          sms_quiet_start?: number;
           staff_idle_minutes?: number;
           supported_locales: string[];
           timezone: string;
@@ -1799,6 +1803,8 @@ export type Database = {
           licensing_body?: string | null;
           name?: string;
           patient_idle_minutes?: number;
+          sms_quiet_end?: number;
+          sms_quiet_start?: number;
           staff_idle_minutes?: number;
           supported_locales?: string[];
           timezone?: string;
@@ -2194,6 +2200,109 @@ export type Database = {
           {
             foreignKeyName: "messages_sender_id_fkey";
             columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_deliveries: {
+        Row: {
+          attempts: number;
+          category: Database["public"]["Enums"]["notification_category"];
+          channel: Database["public"]["Enums"]["notification_channel"];
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          item_count: number;
+          last_error: string | null;
+          not_before: string;
+          notification_id: string | null;
+          sent_at: string | null;
+          status: Database["public"]["Enums"]["delivery_status"];
+          template: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          category: Database["public"]["Enums"]["notification_category"];
+          channel: Database["public"]["Enums"]["notification_channel"];
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          item_count?: number;
+          last_error?: string | null;
+          not_before?: string;
+          notification_id?: string | null;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          template: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          category?: Database["public"]["Enums"]["notification_category"];
+          channel?: Database["public"]["Enums"]["notification_channel"];
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          item_count?: number;
+          last_error?: string | null;
+          not_before?: string;
+          notification_id?: string | null;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          template?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_deliveries_notification_id_fkey";
+            columns: ["notification_id"];
+            isOneToOne: false;
+            referencedRelation: "notifications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_deliveries_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          category: Database["public"]["Enums"]["notification_category"];
+          channel: Database["public"]["Enums"]["notification_channel"];
+          enabled: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database["public"]["Enums"]["notification_category"];
+          channel: Database["public"]["Enums"]["notification_channel"];
+          enabled: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          category?: Database["public"]["Enums"]["notification_category"];
+          channel?: Database["public"]["Enums"]["notification_channel"];
+          enabled?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey";
+            columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -3853,6 +3962,7 @@ export type Database = {
         Args: { p_content: string; p_pre_consultation_id: string };
         Returns: number;
       };
+      begin_phone_verification: { Args: { p_phone: string; p_user_id: string }; Returns: string };
       book_appointment: {
         Args: {
           p_confirm_registration?: boolean;
@@ -3889,6 +3999,20 @@ export type Database = {
         Args: { p_action: string; p_email_hash: string; p_ip_hash: string };
         Returns: boolean;
       };
+      claim_notification_deliveries: {
+        Args: { p_limit?: number };
+        Returns: {
+          category: Database["public"]["Enums"]["notification_category"];
+          channel: Database["public"]["Enums"]["notification_channel"];
+          email: string;
+          id: string;
+          item_count: number;
+          locale: string;
+          phone: string;
+          template: string;
+          user_id: string;
+        }[];
+      };
       claim_patient_record: { Args: { p_code: string; p_date_of_birth: string }; Returns: Json };
       close_conversation: {
         Args: { p_conversation_id: string; p_note?: string };
@@ -3896,7 +4020,13 @@ export type Database = {
       };
       close_my_chart_sessions: { Args: Record<PropertyKey, never>; Returns: number };
       close_patient_chart: { Args: { p_session_id: string }; Returns: undefined };
+      complete_notification_delivery: {
+        Args: { p_error?: string; p_id: string; p_outcome: string };
+        Returns: Database["public"]["Enums"]["delivery_status"];
+      };
+      configure_delivery_worker: { Args: { p_secret: string; p_url: string }; Returns: undefined };
       confirm_data_request_refusal: { Args: { p_request_id: string }; Returns: undefined };
+      confirm_my_phone: { Args: { p_code: string }; Returns: boolean };
       consume_mfa_reset: { Args: { p_user_id: string }; Returns: boolean };
       create_appointment: {
         Args: {
@@ -3939,6 +4069,14 @@ export type Database = {
           doctor_name: string;
           ends_at: string;
           starts_at: string;
+        }[];
+      };
+      get_delivery_counts: {
+        Args: { p_days?: number };
+        Returns: {
+          channel: Database["public"]["Enums"]["notification_channel"];
+          status: Database["public"]["Enums"]["delivery_status"];
+          total: number;
         }[];
       };
       get_doctor_appointments: {
@@ -4070,6 +4208,16 @@ export type Database = {
         }[];
       };
       get_my_consent_detail: { Args: { p_consent_id: string }; Returns: Json };
+      get_my_contact: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email_paused: boolean;
+          phone_masked: string;
+          phone_pending: boolean;
+          phone_verified: boolean;
+          sms_paused: boolean;
+        }[];
+      };
       get_my_invitations: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4304,6 +4452,7 @@ export type Database = {
         Args: { p_encounter_id: string; p_item_id: string; p_kind: string };
         Returns: undefined;
       };
+      remove_my_phone: { Args: Record<PropertyKey, never>; Returns: undefined };
       report_treatment_outcome: {
         Args: {
           p_encounter_id: string;
@@ -4324,6 +4473,10 @@ export type Database = {
         Returns: string;
       };
       reset_staff_mfa: { Args: { p_reason: string; p_user_id: string }; Returns: undefined };
+      resume_my_channel: {
+        Args: { p_channel: Database["public"]["Enums"]["notification_channel"] };
+        Returns: undefined;
+      };
       review_doctor_licence: {
         Args: {
           p_decision: Database["public"]["Enums"]["licence_review_decision"];
@@ -4399,6 +4552,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_notification_preference: {
+        Args: {
+          p_category: Database["public"]["Enums"]["notification_category"];
+          p_channel: Database["public"]["Enums"]["notification_channel"];
+          p_enabled: boolean;
+        };
+        Returns: undefined;
+      };
       set_pre_consultation_body_marks: {
         Args: { p_marks: Json; p_pre_consultation_id: string };
         Returns: number;
@@ -4449,6 +4610,14 @@ export type Database = {
         };
         Returns: string;
       };
+      unsubscribe_notification: {
+        Args: {
+          p_category: Database["public"]["Enums"]["notification_category"];
+          p_channel: Database["public"]["Enums"]["notification_channel"];
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       update_appointment_status: {
         Args: {
           p_appointment_id: string;
@@ -4491,6 +4660,7 @@ export type Database = {
       data_request_kind: "access" | "correction" | "erasure" | "objection";
       data_request_status: "open" | "completed" | "declined";
       day_period: "morning" | "afternoon" | "any";
+      delivery_status: "pending" | "sending" | "sent" | "failed" | "skipped";
       diagnosis_status: "provisional" | "confirmed" | "ruled_out";
       document_category: "lab_report" | "imaging" | "letter" | "discharge_summary" | "other";
       document_status: "pending" | "available" | "withdrawn" | "quarantined";
@@ -4507,6 +4677,9 @@ export type Database = {
       membership_role: "admin" | "doctor";
       membership_status: "invited" | "active" | "suspended";
       message_sender: "patient" | "clinician";
+      notification_category:
+        "security" | "messages" | "record" | "appointments" | "requests" | "work" | "account";
+      notification_channel: "email" | "sms";
       outcome_rating: "better" | "same" | "worse" | "resolved";
       policy_action: "accepted" | "withdrawn";
       policy_kind: "terms" | "privacy" | "ai_processing" | "record_sharing";
@@ -4671,6 +4844,7 @@ export const Constants = {
       data_request_kind: ["access", "correction", "erasure", "objection"],
       data_request_status: ["open", "completed", "declined"],
       day_period: ["morning", "afternoon", "any"],
+      delivery_status: ["pending", "sending", "sent", "failed", "skipped"],
       diagnosis_status: ["provisional", "confirmed", "ruled_out"],
       document_category: ["lab_report", "imaging", "letter", "discharge_summary", "other"],
       document_status: ["pending", "available", "withdrawn", "quarantined"],
@@ -4690,6 +4864,16 @@ export const Constants = {
       membership_role: ["admin", "doctor"],
       membership_status: ["invited", "active", "suspended"],
       message_sender: ["patient", "clinician"],
+      notification_category: [
+        "security",
+        "messages",
+        "record",
+        "appointments",
+        "requests",
+        "work",
+        "account",
+      ],
+      notification_channel: ["email", "sms"],
       outcome_rating: ["better", "same", "worse", "resolved"],
       policy_action: ["accepted", "withdrawn"],
       policy_kind: ["terms", "privacy", "ai_processing", "record_sharing"],
