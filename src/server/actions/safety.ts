@@ -160,5 +160,50 @@ export async function answerDataRequest(
   if (error) return { error: errorKey(error) };
   revalidatePath("/doctor/requests");
   revalidatePath("/admin/data-requests");
-  return { success: "dataRequests.answered" };
+  // D55: refusing erasure or objection only proposes it; it stays open.
+  const { data: after } = await supabase
+    .from("data_subject_requests")
+    .select("status")
+    .eq("id", parsed.data.requestId)
+    .maybeSingle();
+  return {
+    success: after?.status === "open" ? "dataRequests.refusalSent" : "dataRequests.answered",
+  };
+}
+
+/** D55: a second platform administrator confirms a proposed refusal. */
+export async function confirmDataRequestRefusal(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await requireWorkspace("admin");
+  const requestId = id.safeParse(field(formData, "requestId"));
+  if (!requestId.success) return { error: "errors.invalid_input" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_data_request_refusal", {
+    p_request_id: requestId.data,
+  });
+  if (error) return { error: errorKey(error) };
+  revalidatePath("/admin/data-requests");
+  return { success: "dataRequests.refusalConfirmed" };
+}
+
+/** D54: an administrator records that they have looked into an alert. */
+export async function acknowledgeSecurityAlert(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await requireWorkspace("admin");
+  const parsed = z
+    .object({ alertId: id, note: z.string().trim().max(500).optional() })
+    .safeParse({ alertId: field(formData, "alertId"), note: field(formData, "note") });
+  if (!parsed.success) return { error: "errors.invalid_input" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("acknowledge_security_alert", {
+    p_alert_id: parsed.data.alertId,
+    p_note: parsed.data.note || undefined,
+  });
+  if (error) return { error: errorKey(error) };
+  revalidatePath("/admin/security");
+  return { success: "security.acknowledged" };
 }

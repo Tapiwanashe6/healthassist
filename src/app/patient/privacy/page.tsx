@@ -1,4 +1,5 @@
-import { Download, FilePen, LockKeyhole, Scale } from "lucide-react";
+import Link from "next/link";
+import { Download, FilePen, KeyRound, LockKeyhole, Scale } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SelectField, TextAreaField } from "@/components/forms/form-controls";
@@ -9,15 +10,21 @@ import { Button } from "@/components/ui/button";
 import { requireWorkspace } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { turnOffMfa } from "@/server/actions/mfa";
 import { submitCorrectionRequest, submitRightsRequest } from "@/server/actions/safety";
 
 export const metadata = { title: "My data" };
 
 /** D43: the patient's data-protection rights in one place. */
-export default async function PrivacyPage() {
-  await requireWorkspace("patient");
+export default async function PrivacyPage({ searchParams }: PageProps<"/patient/privacy">) {
+  const viewer = await requireWorkspace("patient");
   const supabase = await createClient();
-  const [t, format] = await Promise.all([getTranslations("privacy"), getFormatter()]);
+  const [t, ts, format, { mfa }] = await Promise.all([
+    getTranslations("privacy"),
+    getTranslations("security"),
+    getFormatter(),
+    searchParams,
+  ]);
   const [{ data: requests, error }, { data: registrations }] = await Promise.all([
     supabase
       .from("data_subject_requests")
@@ -41,6 +48,41 @@ export default async function PrivacyPage() {
     <>
       <PageHeader title={t("title")} description={t("subtitle")} />
       <div className="grid gap-6 lg:grid-cols-2">
+        {/* D51: optional for patients. */}
+        <SectionCard title={ts("patientTitle")} icon={KeyRound} className="lg:col-span-2">
+          {mfa === "off" && (
+            <p
+              role="status"
+              className="bg-secondary text-primary mb-3 rounded-lg px-3 py-2.5 text-sm"
+            >
+              {ts("turnedOff")}
+            </p>
+          )}
+          {viewer.mfa.enrolled ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm">{ts("patientOn")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline">
+                  <Link href="/mfa">{ts("manageCodes")}</Link>
+                </Button>
+                {!viewer.mfa.required && (
+                  <form action={turnOffMfa}>
+                    <Button type="submit" variant="outline">
+                      {ts("turnOff")}
+                    </Button>
+                  </form>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-muted-foreground text-sm">{ts("patientOff")}</p>
+              <Button asChild>
+                <Link href="/mfa?setup=1">{ts("turnOn")}</Link>
+              </Button>
+            </div>
+          )}
+        </SectionCard>
         <SectionCard title={t("copyTitle")} icon={Download}>
           <p className="text-muted-foreground mb-4 text-sm">{t("copyBody")}</p>
           {/* A plain POST: the response is a file, not a page. */}

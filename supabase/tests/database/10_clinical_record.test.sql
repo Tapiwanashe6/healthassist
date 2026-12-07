@@ -52,32 +52,32 @@ select ok(not (has_table_privilege('authenticated', 'public.encounters', 'INSERT
 -- Reading the seeded record
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.encounters', array[2], 'the patient sees her signed visits at every hospital (D33)');
 select results_eq(format('select (select count(*) from public.diagnoses where encounter_id = %L)::int + (select count(*) from public.prescriptions where encounter_id = %L)::int + (select count(*) from public.allergies)::int', :alice_enc, :alice_enc),
   array[3], 'the patient sees her diagnosis, prescription and verified allergy');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.encounters union all select 1 from public.diagnoses union all select 1 from public.allergies',
   'hospital admins read no clinical records (D4)');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.encounters', 'without an open chart a doctor reads no records');
 
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.encounters union all select 1 from public.allergies', 'another patient reads nothing');
 
 -- ---------------------------------------------------------------------------
 -- Writing needs doctor + care relationship + open chart (D11, D31)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.start_encounter(%L, %L, %L)', :diane, :hospital, :diane_appt),
   '42501', 'chart_session_required', 'a visit record needs an open chart session');
-select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.start_encounter(%L, %L)', :diane, :hospital),
   '42501', 'not_an_active_verified_doctor', 'an unverified doctor cannot write records');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.open_patient_chart(:diane::uuid, :hospital::uuid, 'Visit') as diane_session \gset
 select is((select basis::text from public.record_access_sessions where id = :'diane_session'), 'own_hospital',
   'without consent the treating doctor works on the own-hospital basis (D31)');
@@ -94,22 +94,22 @@ select is((select reason_for_visit from public.encounters where id = :'enc'), nu
 -- Drafts are private to their author (D32)
 -- ---------------------------------------------------------------------------
 select isnt_empty(format('select 1 from public.encounters where id = %L', :'enc'), 'the author sees the draft');
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.encounters where id = %L', :'enc'), 'the patient does not see a draft');
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.encounters where id = %L', :'enc'), 'an admin does not see a draft');
 
 -- ---------------------------------------------------------------------------
 -- Content, diagnoses, allergies, prescriptions (D34, D35)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.save_encounter_draft(%L, 'Sore throat (fictional)', 'Three days', 'Red throat',
   'Likely viral pharyngitis', 'Fluids and rest', 'Return if worse', null)$$, :'enc'), 'the author saves the draft');
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.save_encounter_draft(%L, 'x', null, null, null, null, null, null)$$, :'enc'),
   '42501', 'encounter_not_found', 'nobody else can edit the draft');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.add_diagnosis(%L, 'Acute pharyngitis', 'j02.9', 'provisional')$$, :'enc'),
   'a diagnosis with an ICD-10 code is added');
 select is((select icd10_code from public.diagnoses where encounter_id = :'enc'), 'J02.9', 'the code is normalised to upper case');
@@ -161,7 +161,7 @@ select isnt_empty(format($$select 1 from public.audit_logs where action = 'diagn
   'adding a diagnosis is audited');
 
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(format($$select (select count(*) from public.encounters where id = %L)::int
                                 + (select count(*) from public.diagnoses where encounter_id = %L)::int
                                 + (select count(*) from public.prescriptions where encounter_id = %L)::int
@@ -173,7 +173,7 @@ select results_eq($$select record_count from public.preview_consent_exposure('fu
 -- ---------------------------------------------------------------------------
 -- Amendments (D32)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.amend_encounter(%L, 'no')$$, :'enc'),
   '22023', 'amendment_reason_required', 'an amendment needs a reason');
 select public.close_patient_chart(:'diane_session'::uuid);
@@ -187,17 +187,17 @@ select results_eq(format($$select (select count(*) from public.diagnoses where e
 select throws_ok(format($$select public.amend_encounter(%L, 'Another change')$$, :'enc'),
   '22023', 'amendment_in_progress', 'only one amendment at a time');
 
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(format($$select status::text from public.encounters where id in (%L, %L)$$, :'enc', :'amend'),
   array['signed'], 'the patient keeps seeing the signed version while the amendment is a draft');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.save_encounter_draft(%L, 'Sore throat (fictional)', 'Three days', 'Red throat',
   'Likely viral pharyngitis', 'Fluids, rest and salt-water gargles', 'Return if worse',
   'Your throat infection should settle in a few days. Gargle with warm salty water.')$$, :'amend'), 'the amendment is edited');
 select lives_ok(format('select public.sign_encounter(%L)', :'amend'), 'the amendment is signed');
 
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(format($$select status::text || ':' || coalesce(amendment_reason, '-') from public.encounters
                            where id in (%L, %L) order by amends_id nulls first$$, :'enc', :'amend'),
   array['superseded:-', 'signed:Plan should include salt-water gargles'],
@@ -205,7 +205,7 @@ select results_eq(format($$select status::text || ':' || coalesce(amendment_reas
 select results_eq($$select record_count from public.preview_consent_exposure('full_history') where resource_type = 'encounter'$$,
   array[1], 'only the current version is counted');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.amend_encounter(%L, 'Old version')$$, :'enc'),
   '22023', 'encounter_not_editable', 'a superseded version cannot be amended');
 
@@ -227,11 +227,11 @@ select results_eq(format($$select string_agg(medicine, ',') from public.prescrip
 select is(array_to_string((select private.prescription_allergy_matches(:alice::uuid, 'Co-trimoxazole 960 mg')), ','),
   'Sulfa drugs (fictional)', 'a sulfa-class medicine matches a sulfa allergy');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok('select public.revoke_sharing_consent((select id from public.sharing_consents where status = ''active'' limit 1), ''Testing'')',
   'Alice stops sharing her history');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.encounters where patient_id = %L', :alice),
   'revocation closes the session: none of Alice''s records are readable');
 select public.open_patient_chart(:alice::uuid, :hospital::uuid, 'Follow-up') as alice_session2 \gset
@@ -245,7 +245,7 @@ select isnt_empty(format('select 1 from public.diagnoses where encounter_id = %L
 -- ---------------------------------------------------------------------------
 select results_eq(format('select full_name from public.get_record_authors(array[%L, %L]::uuid[])', :keza, :alice_user),
   array['Dr. Amina Keza'], 'author names resolve for doctors only');
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.record_allergy(%L, %L, 'Latex')$$, :alice, :hospital),
   '42501', 'not_an_active_verified_doctor', 'an admin cannot record clinical data');
 

@@ -338,6 +338,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          chain_seq: number;
           created_at: string;
           entity: string;
           entity_id: string | null;
@@ -345,11 +346,14 @@ export type Database = {
           id: number;
           metadata: NonNullable<Json>;
           patient_id: string | null;
+          prev_hash: string;
+          row_hash: string;
         };
         ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
+          chain_seq: number;
           created_at?: string;
           entity: string;
           entity_id?: string | null;
@@ -357,10 +361,13 @@ export type Database = {
           id?: never;
           metadata?: NonNullable<Json>;
           patient_id?: string | null;
+          prev_hash: string;
+          row_hash: string;
         };
         Update: {
           action?: string;
           actor_id?: string | null;
+          chain_seq?: number;
           created_at?: string;
           entity?: string;
           entity_id?: string | null;
@@ -368,6 +375,8 @@ export type Database = {
           id?: never;
           metadata?: NonNullable<Json>;
           patient_id?: string | null;
+          prev_hash?: string;
+          row_hash?: string;
         };
         Relationships: [
           {
@@ -684,6 +693,9 @@ export type Database = {
           id: string;
           kind: Database["public"]["Enums"]["data_request_kind"];
           patient_id: string;
+          refusal_proposed_at: string | null;
+          refusal_proposed_by: string | null;
+          refusal_proposed_response: string | null;
           resource_id: string | null;
           resource_type: Database["public"]["Enums"]["record_resource_type"] | null;
           responded_at: string | null;
@@ -701,6 +713,9 @@ export type Database = {
           id?: string;
           kind: Database["public"]["Enums"]["data_request_kind"];
           patient_id: string;
+          refusal_proposed_at?: string | null;
+          refusal_proposed_by?: string | null;
+          refusal_proposed_response?: string | null;
           resource_id?: string | null;
           resource_type?: Database["public"]["Enums"]["record_resource_type"] | null;
           responded_at?: string | null;
@@ -717,6 +732,9 @@ export type Database = {
           id?: string;
           kind?: Database["public"]["Enums"]["data_request_kind"];
           patient_id?: string;
+          refusal_proposed_at?: string | null;
+          refusal_proposed_by?: string | null;
+          refusal_proposed_response?: string | null;
           resource_id?: string | null;
           resource_type?: Database["public"]["Enums"]["record_resource_type"] | null;
           responded_at?: string | null;
@@ -744,6 +762,13 @@ export type Database = {
             columns: ["patient_id"];
             isOneToOne: false;
             referencedRelation: "patient_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "data_subject_requests_refusal_proposed_by_fkey";
+            columns: ["refusal_proposed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
           {
@@ -1067,6 +1092,9 @@ export type Database = {
           id: string;
           mime_type: string;
           patient_id: string;
+          scan_engine: string | null;
+          scan_signature: string | null;
+          scanned_at: string | null;
           size_bytes: number;
           status: Database["public"]["Enums"]["document_status"];
           storage_path: string;
@@ -1086,6 +1114,9 @@ export type Database = {
           id?: string;
           mime_type: string;
           patient_id: string;
+          scan_engine?: string | null;
+          scan_signature?: string | null;
+          scanned_at?: string | null;
           size_bytes: number;
           status?: Database["public"]["Enums"]["document_status"];
           storage_path: string;
@@ -1104,6 +1135,9 @@ export type Database = {
           id?: string;
           mime_type?: string;
           patient_id?: string;
+          scan_engine?: string | null;
+          scan_signature?: string | null;
+          scanned_at?: string | null;
           size_bytes?: number;
           status?: Database["public"]["Enums"]["document_status"];
           storage_path?: string;
@@ -1714,6 +1748,10 @@ export type Database = {
       jurisdictions: {
         Row: {
           active: boolean;
+          alert_emergency_hospital_24h: number;
+          alert_emergency_patient_24h: number;
+          alert_failed_lookups_24h: number;
+          alert_sign_in_failures_15m: number;
           code: string;
           created_at: string;
           data_protection_authority: string | null;
@@ -1721,6 +1759,8 @@ export type Database = {
           default_locale: string;
           licensing_body: string | null;
           name: string;
+          patient_idle_minutes: number;
+          staff_idle_minutes: number;
           supported_locales: string[];
           timezone: string;
           updated_at: string;
@@ -1728,6 +1768,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          alert_emergency_hospital_24h?: number;
+          alert_emergency_patient_24h?: number;
+          alert_failed_lookups_24h?: number;
+          alert_sign_in_failures_15m?: number;
           code: string;
           created_at?: string;
           data_protection_authority?: string | null;
@@ -1735,12 +1779,18 @@ export type Database = {
           default_locale: string;
           licensing_body?: string | null;
           name: string;
+          patient_idle_minutes?: number;
+          staff_idle_minutes?: number;
           supported_locales: string[];
           timezone: string;
           updated_at?: string;
         };
         Update: {
           active?: boolean;
+          alert_emergency_hospital_24h?: number;
+          alert_emergency_patient_24h?: number;
+          alert_failed_lookups_24h?: number;
+          alert_sign_in_failures_15m?: number;
           code?: string;
           created_at?: string;
           data_protection_authority?: string | null;
@@ -1748,6 +1798,8 @@ export type Database = {
           default_locale?: string;
           licensing_body?: string | null;
           name?: string;
+          patient_idle_minutes?: number;
+          staff_idle_minutes?: number;
           supported_locales?: string[];
           timezone?: string;
           updated_at?: string;
@@ -3183,6 +3235,61 @@ export type Database = {
           },
         ];
       };
+      security_alerts: {
+        Row: {
+          acknowledged_at: string | null;
+          acknowledged_by: string | null;
+          acknowledgement: string | null;
+          created_at: string;
+          hospital_id: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["security_alert_kind"];
+          observed: number;
+          subject_key: string | null;
+          threshold: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          acknowledgement?: string | null;
+          created_at?: string;
+          hospital_id?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["security_alert_kind"];
+          observed: number;
+          subject_key?: string | null;
+          threshold: number;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          acknowledgement?: string | null;
+          created_at?: string;
+          hospital_id?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["security_alert_kind"];
+          observed?: number;
+          subject_key?: string | null;
+          threshold?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "security_alerts_acknowledged_by_fkey";
+            columns: ["acknowledged_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "security_alerts_hospital_id_fkey";
+            columns: ["hospital_id"];
+            isOneToOne: false;
+            referencedRelation: "hospitals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sharing_consent_items: {
         Row: {
           consent_id: string;
@@ -3625,6 +3732,10 @@ export type Database = {
     Functions: {
       accept_ai_processing: { Args: Record<PropertyKey, never>; Returns: string };
       accept_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
+      acknowledge_security_alert: {
+        Args: { p_alert_id: string; p_note?: string };
+        Returns: undefined;
+      };
       add_diagnosis: {
         Args: {
           p_description: string;
@@ -3774,13 +3885,19 @@ export type Database = {
         };
         Returns: string;
       };
+      check_auth_rate_limit: {
+        Args: { p_action: string; p_email_hash: string; p_ip_hash: string };
+        Returns: boolean;
+      };
       claim_patient_record: { Args: { p_code: string; p_date_of_birth: string }; Returns: Json };
       close_conversation: {
         Args: { p_conversation_id: string; p_note?: string };
         Returns: undefined;
       };
+      close_my_chart_sessions: { Args: Record<PropertyKey, never>; Returns: number };
       close_patient_chart: { Args: { p_session_id: string }; Returns: undefined };
-      confirm_document_upload: { Args: { p_document_id: string }; Returns: undefined };
+      confirm_data_request_refusal: { Args: { p_request_id: string }; Returns: undefined };
+      consume_mfa_reset: { Args: { p_user_id: string }; Returns: boolean };
       create_appointment: {
         Args: {
           p_date: string;
@@ -3794,6 +3911,7 @@ export type Database = {
         };
         Returns: string;
       };
+      create_mfa_recovery_codes: { Args: Record<PropertyKey, never>; Returns: string[] };
       create_staff_invitation: {
         Args: {
           p_department_id?: string;
@@ -3963,7 +4081,17 @@ export type Database = {
           role: Database["public"]["Enums"]["membership_role"];
         }[];
       };
+      get_my_mfa_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          enrolled: boolean;
+          recovery_codes_left: number;
+          required: boolean;
+          strong: boolean;
+        }[];
+      };
       get_my_roles: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_session_policy: { Args: Record<PropertyKey, never>; Returns: number };
       get_my_sharing_consents: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4111,6 +4239,10 @@ export type Database = {
         Returns: string;
       };
       record_conversation_view: { Args: { p_conversation_id: string }; Returns: undefined };
+      record_document_scan: {
+        Args: { p_clean: boolean; p_document_id: string; p_engine: string; p_signature?: string };
+        Returns: Database["public"]["Enums"]["document_status"];
+      };
       record_investigation_result: {
         Args: {
           p_comment?: string;
@@ -4125,6 +4257,11 @@ export type Database = {
         Returns: string;
       };
       record_my_data_export: { Args: Record<PropertyKey, never>; Returns: string };
+      record_sign_in_failure: {
+        Args: { p_email_hash: string; p_ip_hash: string };
+        Returns: undefined;
+      };
+      redeem_mfa_recovery_code: { Args: { p_code: string }; Returns: boolean };
       register_document: {
         Args: {
           p_category: Database["public"]["Enums"]["document_category"];
@@ -4186,6 +4323,7 @@ export type Database = {
         };
         Returns: string;
       };
+      reset_staff_mfa: { Args: { p_reason: string; p_user_id: string }; Returns: undefined };
       review_doctor_licence: {
         Args: {
           p_decision: Database["public"]["Enums"]["licence_review_decision"];
@@ -4318,6 +4456,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      verify_audit_chain: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          first_broken_seq: number;
+          last_seq: number;
+          rows_checked: number;
+        }[];
+      };
       withdraw_ai_processing: { Args: Record<PropertyKey, never>; Returns: undefined };
       withdraw_my_document: {
         Args: { p_document_id: string; p_reason?: string };
@@ -4347,7 +4493,7 @@ export type Database = {
       day_period: "morning" | "afternoon" | "any";
       diagnosis_status: "provisional" | "confirmed" | "ruled_out";
       document_category: "lab_report" | "imaging" | "letter" | "discharge_summary" | "other";
-      document_status: "pending" | "available" | "withdrawn";
+      document_status: "pending" | "available" | "withdrawn" | "quarantined";
       emergency_review_outcome: "justified" | "unjustified" | "needs_follow_up";
       encounter_status: "draft" | "signed" | "superseded" | "discarded";
       hospital_status: "pending" | "active" | "suspended";
@@ -4380,6 +4526,13 @@ export type Database = {
         | "medication";
       report_author: "ai" | "patient";
       result_interpretation: "normal" | "abnormal" | "inconclusive";
+      security_alert_kind:
+        | "emergency_burst_hospital"
+        | "emergency_burst_patient"
+        | "failed_lookups"
+        | "sign_in_failures"
+        | "data_request_overdue"
+        | "malware_blocked";
       sex_at_birth: "female" | "male" | "intersex" | "prefer_not_to_say";
       symptom_severity: "mild" | "moderate" | "severe" | "unknown";
       urgent_flag_source: "rule" | "model";
@@ -4520,7 +4673,7 @@ export const Constants = {
       day_period: ["morning", "afternoon", "any"],
       diagnosis_status: ["provisional", "confirmed", "ruled_out"],
       document_category: ["lab_report", "imaging", "letter", "discharge_summary", "other"],
-      document_status: ["pending", "available", "withdrawn"],
+      document_status: ["pending", "available", "withdrawn", "quarantined"],
       emergency_review_outcome: ["justified", "unjustified", "needs_follow_up"],
       encounter_status: ["draft", "signed", "superseded", "discarded"],
       hospital_status: ["pending", "active", "suspended"],
@@ -4557,6 +4710,14 @@ export const Constants = {
       ],
       report_author: ["ai", "patient"],
       result_interpretation: ["normal", "abnormal", "inconclusive"],
+      security_alert_kind: [
+        "emergency_burst_hospital",
+        "emergency_burst_patient",
+        "failed_lookups",
+        "sign_in_failures",
+        "data_request_overdue",
+        "malware_blocked",
+      ],
       sex_at_birth: ["female", "male", "intersex", "prefer_not_to_say"],
       symptom_severity: ["mild", "moderate", "severe", "unknown"],
       urgent_flag_source: ["rule", "model"],

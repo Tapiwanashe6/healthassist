@@ -72,6 +72,7 @@ test("hospital administration", async ({ page }) => {
     "/admin/emergency",
     "/admin/audit",
     "/admin/insights",
+    "/admin/security",
   ]);
 });
 
@@ -83,6 +84,7 @@ test("platform administration and licence verification", async ({ page }) => {
     "/admin/hospitals",
     "/admin/emergency",
     "/admin/insights",
+    "/admin/security",
   ]);
   await page.context().clearCookies();
   await signIn(page, users.licenceOfficer);
@@ -101,4 +103,22 @@ test("a conversation, from both sides (Phase 7b)", async ({ page }) => {
   await page.context().clearCookies();
   await signIn(page, users.doctor);
   await check(page, [`/doctor/messages/${id}`]);
+});
+
+test("two-step sign-in pages (Phase 8)", async ({ page }) => {
+  // The code step, before it is passed.
+  await signIn(page, users.doctor, undefined, { mfa: false });
+  await check(page, ["/mfa", "/mfa/recover"]);
+  await page.context().clearCookies();
+  // Setting up an authenticator (Dr. Mugisha has none).
+  await signIn(page, users.unverifiedDoctor, undefined, { mfa: false });
+  await check(page, ["/mfa"]);
+  await page.getByRole("button", { name: "Show my QR code" }).click();
+  await expect(page.getByTestId("totp-secret")).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await page.context().clearCookies();
+  // Recovery codes, once signed in.
+  await signIn(page, users.doctor);
+  await check(page, ["/mfa"]);
 });

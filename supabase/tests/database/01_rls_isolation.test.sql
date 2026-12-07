@@ -30,7 +30,7 @@ reset role;
 -- Patient: Alice
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
 select results_eq('select id from public.patient_profiles', array[:alice::uuid],
   'a patient sees only their own patient profile');
@@ -56,7 +56,7 @@ select is_empty('select 1 from public.audit_logs', 'a patient cannot read the au
 -- ---------------------------------------------------------------------------
 -- Patient: Samuel cannot see Alice's consent
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.sharing_consents', 'another patient cannot see Alice''s consent');
 select is_empty('select 1 from public.get_my_sharing_consents()', 'get_my_sharing_consents returns only the caller''s consents');
 select is_empty('select 1 from public.get_my_access_history()', 'get_my_access_history returns only the caller''s history');
@@ -64,13 +64,13 @@ select is_empty('select 1 from public.get_my_access_history()', 'get_my_access_h
 -- ---------------------------------------------------------------------------
 -- Patient without a care relationship
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.care_assignments', 'Diane has no care assignments');
 
 -- ---------------------------------------------------------------------------
 -- Hospital admin: operational access only (D4)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.patient_profiles', array[4],
   'hospital admin sees only patients registered at their hospital (not Diane)');
 select ok(not public.can_view_patient_record(:alice::uuid, :hospital::uuid, 'encounter', null),
@@ -82,7 +82,7 @@ select isnt_empty('select 1 from public.audit_logs', 'hospital admin can read th
 -- ---------------------------------------------------------------------------
 -- Doctors
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.patient_profiles', array[3],
   'a verified doctor sees the identity of patients in their care (Alice, Samuel, Esther)');
 select throws_ok($$insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decision, method)
@@ -90,7 +90,7 @@ select throws_ok($$insert into public.licence_reviews (licence_id, reviewer_id, 
                            '00000000-0000-4000-b000-000000000001', 'verified', 'registry_lookup')$$,
   '42501', null, 'a doctor cannot write licence reviews directly');
 
-select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.patient_profiles', 'an unverified doctor sees no patients');
 
 -- A rejected licence removes clinical access and directory listing.
@@ -99,7 +99,7 @@ insert into public.licence_reviews (licence_id, reviewer_id, hospital_id, decisi
 values ('00000000-0000-4000-e000-000000000011', :hadmin, :hospital, 'rejected', 'Registry shows licence suspended');
 
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.clinician_directory where user_id = %L', :keza),
   'the clinician directory lists only doctors with a valid licence');
 

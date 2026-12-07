@@ -116,6 +116,18 @@ export function describeNotification(
     }
     case "data_request.answered":
       return { key: "data_request_answered", kind, status, href: "/patient/privacy" };
+    // Phase 8 (D51, D53, D54, D55)
+    case "data_request.refusal_proposed":
+      return { key: "data_request_refusal_proposed", kind, href: "/admin/data-requests" };
+    case "security.alert":
+      return { key: "security_alert", hospital, href: ws({ admin: "/admin/security" }) };
+    case "security.mfa_removed":
+      return { key: "mfa_removed", href: "/mfa" };
+    case "document.quarantined":
+      return {
+        key: "document_quarantined",
+        href: ws({ patient: "/patient/record", doctor: "/doctor/patients" }),
+      };
     default:
       return { key: "other", href: home };
   }

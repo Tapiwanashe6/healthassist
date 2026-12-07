@@ -6,6 +6,8 @@ import { z } from "zod";
 import { requireViewer, requireWorkspace } from "@/lib/auth/session";
 import { DOCUMENT_CATEGORIES, MAX_DOCUMENT_BYTES, detectDocumentType } from "@/lib/documents";
 import { errorKey } from "@/lib/errors";
+import { ScannerUnavailableError, scanDocument } from "@/lib/security/malware-scanner";
+import { deleteQuarantinedFile, recordDocumentScan } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "./types";
 
@@ -276,11 +278,27 @@ async function upload(formData: FormData, as: "patient" | "doctor"): Promise<Act
     .from(BUCKET)
     .upload(target.storage_path, bytes, { contentType: mime, upsert: false });
   if (uError) return { error: "errors.document_upload_failed" };
-  const { error: cError } = await supabase.rpc("confirm_document_upload", {
-    p_document_id: target.document_id,
+
+  // D53: scan the bytes just stored; only the server's result can make the
+  // document available. Without a working scanner it stays pending, unseen.
+  let result;
+  try {
+    result = await scanDocument(bytes);
+  } catch (e) {
+    if (e instanceof ScannerUnavailableError) return { error: "errors.document_scan_unavailable" };
+    throw e;
+  }
+  const status = await recordDocumentScan({
+    documentId: target.document_id,
+    clean: result.clean,
+    engine: result.engine,
+    signature: result.signature,
   });
-  if (cError) return { error: errorKey(cError) };
   revalidateRecord();
+  if (status === "quarantined") {
+    await deleteQuarantinedFile(target.storage_path);
+    return { error: "errors.document_quarantined" };
+  }
   return { success: "record.documentUploaded" };
 }
 

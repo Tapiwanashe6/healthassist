@@ -23,7 +23,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- Opening charts: the three preconditions (§5.3)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
 select ok(not public.can_view_patient_record(:alice::uuid, null, 'encounter', null),
   'before opening the chart, a doctor cannot read even a consenting patient');
@@ -39,12 +39,12 @@ select throws_ok(format('select public.open_patient_chart(%L, %L)', :diane, :hos
 select throws_ok(format('select public.open_patient_chart(%L, %L, null, true, %L)', :alice, :hospital, 'Unconscious'),
   '22023', 'emergency_justification_required', 'emergency access needs a real justification (D41)');
 
-select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.open_patient_chart(%L, %L)', :alice, :hospital),
   '42501', 'not_an_active_verified_doctor', 'an unverified doctor cannot open a chart');
 
 -- Reopening supersedes the previous session.
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.open_patient_chart(:alice::uuid, :hospital::uuid);
 select results_eq(
   format($$select count(*)::int from public.record_access_sessions where patient_id = %L and closed_at is null$$, :alice),
@@ -53,25 +53,25 @@ select results_eq(
 -- ---------------------------------------------------------------------------
 -- Patient sees who accessed their record
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.record_access_sessions', array[2],
   'the patient sees every access session (access history)');
 
 -- ---------------------------------------------------------------------------
 -- Revocation (D2)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(
   format($$select public.revoke_sharing_consent((select id from public.sharing_consents where patient_id = %L limit 1))$$, :alice),
   '42501', 'consent_not_found', 'another patient cannot revoke Alice''s consent');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok('select public.revoke_sharing_consent((select id from public.sharing_consents limit 1), ''Changing hospitals'')',
   'the patient can revoke their consent');
 select throws_ok('select public.revoke_sharing_consent((select id from public.sharing_consents limit 1))',
   '22023', 'consent_already_revoked', 'a revoked consent cannot be revoked again');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select ok(not public.can_view_patient_record(:alice::uuid, null, 'encounter', null),
   'revocation stops access immediately');
 -- (Sessions opened in one test transaction share now(), so check by reason.)
@@ -86,7 +86,7 @@ select ok(not public.can_view_patient_record(:alice::uuid, null, 'encounter', nu
 -- ---------------------------------------------------------------------------
 -- Selected-records consent
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.grant_sharing_consent(
     'selected',
     (select id from public.consent_policies where kind = 'record_sharing' and locale = 'en' order by version desc limit 1),
@@ -104,7 +104,7 @@ select throws_ok(format($$insert into public.policy_acceptances (user_id, policy
     select %L, id, 'accepted' from public.consent_policies where kind = 'record_sharing' limit 1$$, :samuel_user),
   '42501', null, 'record-sharing acceptance cannot be faked outside the consent function');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format('select public.open_patient_chart(%L, %L)', :samuel, :hospital),
   'the shared report gives a basis to open the chart');
 select ok(public.can_view_patient_record(:samuel::uuid, null, 'pre_consultation_report', :report_a::uuid),
@@ -115,9 +115,9 @@ select ok(not public.can_view_patient_record(:samuel::uuid, null, 'diagnosis', n
   'the doctor cannot read other record types');
 
 -- Suspending the doctor's membership ends access.
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 update public.hospital_memberships set status = 'suspended' where user_id = :keza and role = 'doctor';
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select ok(not public.can_view_patient_record(:samuel::uuid, null, 'pre_consultation_report', :report_a::uuid),
   'a suspended doctor loses access immediately');
 

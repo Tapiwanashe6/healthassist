@@ -53,7 +53,7 @@ select ok(has_function_privilege('service_role', 'public.ai_record_turn(uuid, bi
 -- AI processing consent and starting
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.start_pre_consultation(%L)', :diane_appt),
   '42501', 'ai_consent_required', 'the AI processing policy must be accepted first');
 select lives_ok('select public.accept_ai_processing()', 'the patient accepts AI processing');
@@ -75,13 +75,13 @@ select throws_ok(format($$insert into public.pre_consultation_messages (pre_cons
 select throws_ok(format($$select public.ai_record_turn(%L, %s, null, 'forged', null, 'passed', '{}', 'x', 'x', 0, 0, 0)$$, :'pc', :'msg1'),
   '42501', null, 'a patient cannot call the server-only AI functions');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.pre_consultation_messages where pre_consultation_id = %L', :'pc'),
   'another patient cannot read the conversation');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.pre_consultation_messages where pre_consultation_id = %L', :'pc'),
   'the assigned doctor cannot read the conversation');
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.pre_consultations where id = %L', :'pc'),
   'hospital admins cannot see pre-consultations (D4)');
 
@@ -99,7 +99,7 @@ select is((select guard_result from public.pre_consultation_messages where pre_c
 -- Session limit (40 patient messages).
 update public.pre_consultations set patient_turns = 40 where id = :'pc'::uuid;
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.append_patient_message(%L, 'one more')$$, :'pc'),
   '22023', 'session_limit_reached', 'at most 40 patient messages per pre-consultation');
 reset role;
@@ -109,7 +109,7 @@ update public.pre_consultations set patient_turns = 1 where id = :'pc'::uuid;
 -- Reports: AI versions (server only), patient edits as new versions
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.save_report_edit(%L, '{"chief_concern":{}}')$$, :'pc'),
   '22023', 'report_not_ready', 'there is nothing to edit before the report exists');
 
@@ -125,7 +125,7 @@ select is((select status from public.pre_consultations where id = :'pc'::uuid), 
   'the report is ready for the patient to review');
 
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.save_report_edit(:'pc'::uuid,
   '{"chief_concern":{"summary":"Sore throat and earache","patient_quote":"I have had a sore throat for three days (fictional)"},
     "symptoms":[{"name":"Sore throat","body_region":"throat","onset":"three days ago","severity":"moderate","patient_quote":"sore throat for three days"},
@@ -149,7 +149,7 @@ reset role;
 -- Before sharing, the doctor sees nothing
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
   '42501', 'no_access', 'the doctor cannot read a report that has not been shared');
 select public.open_patient_chart(:diane::uuid, :hospital::uuid) as own_session \gset
@@ -160,7 +160,7 @@ select public.close_patient_chart(:'own_session'::uuid);
 -- ---------------------------------------------------------------------------
 -- Sharing creates a report_share consent for this report only
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.share_pre_consultation_report(:'pc'::uuid, :'sharing_policy'::uuid) as consent \gset
 select is((select scope::text || '/' || created_via::text || '/' || grantee_hospital_id::text from public.sharing_consents where id = :'consent'::uuid),
   'selected/report_share/' || :hospital, 'sharing creates a selected, report_share consent for the hospital');
@@ -180,7 +180,7 @@ select isnt_empty(format($$select 1 from public.notifications where user_id = %L
 -- The doctor: chart session + consent
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(format('select shared_report_id from public.get_doctor_appointments() where id = %L', :diane_appt),
   format('select %L::uuid', :'pc'), 'the doctor''s schedule links the shared report');
 select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
@@ -193,10 +193,10 @@ select ok((public.get_pre_consultation_report(:'pc'::uuid) ->> 'edited_by_patien
 select isnt_empty(format('select 1 from public.reported_symptoms where pre_consultation_id = %L', :'pc'),
   'the doctor reads the reported symptoms under consent');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
   '42501', 'no_access', 'hospital admins never read the report (D4)');
-select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
   '42501', 'no_access', 'another doctor cannot read it');
 
@@ -209,9 +209,9 @@ select is(private.count_patient_records(:diane::uuid, 'pre_consultation_report')
 -- Revoking removes access
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.revoke_sharing_consent(%L, 'Changed my mind')$$, :'consent'), 'the patient revokes the consent');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.get_pre_consultation_report(%L)', :'pc'),
   '42501', 'no_access', 'after revocation the doctor cannot read the report');
 select is_empty(format('select 1 from public.reported_symptoms where pre_consultation_id = %L', :'pc'),
@@ -220,7 +220,7 @@ select is_empty(format('select 1 from public.reported_symptoms where pre_consult
 -- ---------------------------------------------------------------------------
 -- Urgent flags stop the chat; withdrawal stops new sessions
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.start_pre_consultation(:diane_appt2::uuid) as pc2 \gset
 reset role;
 set local role service_role;
@@ -228,7 +228,7 @@ select lives_ok(format($$select public.ai_record_urgent(%L, 'rule', 'chest_pain_
                          'Please go to the nearest health facility now.')$$, :'pc2'), 'the server records an urgent flag');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.append_patient_message(%L, 'hello')$$, :'pc2'),
   '22023', 'pre_consultation_closed', 'an urgent flag stops the chat');
 reset role;
@@ -237,14 +237,14 @@ select ok((select payload = jsonb_build_object('appointment_id', :diane_appt2::u
   'the doctor is told the patient was advised to seek care, without symptom detail');
 
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok('select public.accept_ai_processing()', 'Alice accepts AI processing');
 select public.start_pre_consultation(:alice_next::uuid) as pc3 \gset
 reset role;
 insert into public.pre_consultation_messages (pre_consultation_id, role, content)
 select :'pc3'::uuid, 'patient', 'message ' || g from generate_series(1, 60) g;
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.append_patient_message(%L, 'one more')$$, :'pc3'),
   '22023', 'hourly_limit_reached', 'at most 60 patient messages per hour');
 select lives_ok('select public.withdraw_ai_processing()', 'the patient withdraws AI processing consent');

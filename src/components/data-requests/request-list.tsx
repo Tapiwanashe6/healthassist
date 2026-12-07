@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SelectField, TextAreaField } from "@/components/forms/form-controls";
 import { requestTime } from "@/lib/appointments";
 import { cn } from "@/lib/utils";
-import { answerDataRequest } from "@/server/actions/safety";
+import { answerDataRequest, confirmDataRequestRefusal } from "@/server/actions/safety";
 
 export type DataRequestRow = {
   id: string;
@@ -18,6 +18,10 @@ export type DataRequestRow = {
   hospital_id: string | null;
   patient_id: string;
   patientLabel?: string;
+  /** D55: a refusal one platform administrator proposed, awaiting a second. */
+  refusal_proposed_by?: string | null;
+  refusal_proposed_at?: string | null;
+  refusal_proposed_response?: string | null;
 };
 
 /** D43: requests for the doctor or platform administrator who must answer them. */
@@ -25,10 +29,12 @@ export async function DataRequestList({
   requests,
   answerable,
   chartLinks = false,
+  viewerId,
 }: {
   requests: DataRequestRow[];
   answerable: boolean;
   chartLinks?: boolean;
+  viewerId?: string;
 }) {
   const [t, tp, format] = await Promise.all([
     getTranslations("dataRequests"),
@@ -87,6 +93,27 @@ export async function DataRequestList({
                   </span>{" "}
                   {r.response}
                 </p>
+              )}
+              {r.status === "open" && r.refusal_proposed_by && r.refusal_proposed_at && (
+                <div className="border-warning/30 bg-warning-soft mt-3 space-y-2 rounded-md border px-3 py-2">
+                  <p className="font-medium">
+                    {t("refusalProposed", { date: date(r.refusal_proposed_at) })}
+                  </p>
+                  <p>{r.refusal_proposed_response}</p>
+                  {r.refusal_proposed_by === viewerId ? (
+                    <p className="text-muted-foreground text-xs">{t("awaitingSecondAdmin")}</p>
+                  ) : (
+                    answerable && (
+                      <ActionForm
+                        action={confirmDataRequestRefusal}
+                        submitLabel={t("confirmRefusal")}
+                        className="space-y-2"
+                      >
+                        <input type="hidden" name="requestId" value={r.id} />
+                      </ActionForm>
+                    )
+                  )}
+                </div>
               )}
               {answerable && r.status === "open" && (
                 <ActionForm

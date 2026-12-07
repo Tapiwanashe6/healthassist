@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
 import type { Viewer } from "@/lib/auth/session";
 import { WORKSPACE_PATHS, type Workspace } from "@/lib/auth/roles";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { IDLE_COOKIE, minutesFromCookie } from "@/lib/security/idle";
+import { IdleWatcher } from "./idle-watcher";
 import { NavLink, type NavItem } from "./nav-link";
 import { UserMenu } from "./user-menu";
 
@@ -34,8 +37,10 @@ export async function WorkspaceShell({
   children: React.ReactNode;
 }) {
   const t = await getTranslations("common");
+  const idleMinutes = minutesFromCookie((await cookies()).get(IDLE_COOKIE)?.value);
   const menu = (
     <div className="flex items-center gap-1">
+      <IdleWatcher minutes={idleMinutes} />
       <NotificationBell workspace={workspace} />
       <UserMenu
         fullName={viewer.fullName}

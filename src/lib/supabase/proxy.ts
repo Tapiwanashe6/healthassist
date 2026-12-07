@@ -46,5 +46,12 @@ export async function updateSession(
   const { data } = await supabase.auth.getClaims();
   const userId = (data?.claims?.sub as string | undefined) ?? null;
 
-  return { response, userId };
+  // `response` is read through a getter: signing out replaces it.
+  return {
+    get response() {
+      return response;
+    },
+    userId,
+    supabase,
+  };
 }

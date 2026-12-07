@@ -27,7 +27,14 @@ export async function POST(request: NextRequest) {
   if (!profile) return NextResponse.json({ error: "not_a_patient" }, { status: 403 });
 
   const { error: logError } = await supabase.rpc("record_my_data_export");
-  if (logError) return NextResponse.json({ error: "export_failed" }, { status: 500 });
+  if (logError) {
+    // D55: at most five downloads an hour.
+    const limited = logError.code === "54000";
+    return NextResponse.json(
+      { error: limited ? "rate_limited" : "export_failed" },
+      { status: limited ? 429 : 500 },
+    );
+  }
 
   const [
     account,

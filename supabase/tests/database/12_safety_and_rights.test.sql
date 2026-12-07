@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(88);
+select plan(94);
 
 \set samuel_user '\'00000000-0000-4000-a000-000000000022\''
 \set esther_user '\'00000000-0000-4000-a000-000000000025\''
@@ -63,7 +63,7 @@ select throws_ok(format($$insert into public.notifications (user_id, type, paylo
 -- D41: emergency access
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
 select is_empty(format('select 1 from public.patient_profiles where id = %L', :samuel),
   'without care or emergency, Dr. Nshuti cannot see Samuel');
@@ -96,7 +96,7 @@ select throws_ok(format('select public.start_encounter(%L, %L)', :samuel, :bwiza
   '42501', 'no_care_relationship', 'but cannot write without a care relationship');
 
 -- Read-only even for a treating doctor (Keza cares for Samuel at Inzira).
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.open_patient_chart(:samuel::uuid, :inzira::uuid, null, true, :why) as em_keza \gset
 select throws_ok(format('select public.start_encounter(%L, %L)', :samuel, :inzira),
   '42501', 'chart_session_required', 'D41: an emergency session is read-only');
@@ -109,7 +109,7 @@ select is((select closed_reason from public.record_access_sessions where id = :'
   'and closes the emergency session');
 
 -- Daily cap: three per doctor in 24 hours.
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.open_emergency_chart(%L, 'HA-SMH4P8Q3', %L)$$, :bwiza, :why),
   'a second emergency the same day');
 select lives_ok(format($$select public.open_emergency_chart(%L, 'HA-EMK8V4N6', %L)$$, :bwiza, :why),
@@ -119,7 +119,7 @@ select throws_ok(format($$select public.open_emergency_chart(%L, 'HA-SMH4P8Q3', 
 select is_empty('select * from public.get_emergency_access_reviews()', 'doctors cannot see the review queue');
 
 -- Guessing record numbers: each failure is audited; ten in 24 hours lock emergency access.
-select set_config('request.jwt.claims', json_build_object('sub', :uwase, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :uwase, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.open_emergency_chart('00000000-0000-4000-b000-000000000004', 'HA-ZZZZZZZ' || n, :why)
 from generate_series(1, 9) n;
 select is(public.open_emergency_chart('00000000-0000-4000-b000-000000000004', 'HA-ZZZZZZZA', :why), null,
@@ -134,7 +134,7 @@ select is((select count(*)::int from public.audit_logs where actor_id = :nshuti:
 set local role authenticated;
 
 -- The patient is told at once and sees the justification.
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(format($$select count(*)::int from public.notifications
                            where type = 'access.emergency_opened' and payload ->> 'session_id' = %L$$, :'em1'),
   array[1], 'Samuel is notified of the emergency opening');
@@ -149,10 +149,10 @@ select isnt_empty(format($$select 1 from public.audit_logs where action = 'chart
   'the emergency opening is audited');
 select results_eq(format($$select count(*)::int from public.notifications
                            where type = 'emergency.review_needed' and payload ->> 'session_id' = %L$$, :'em1'),
-  array[1], 'the platform administrator is asked to review (Bwiza has no hospital admin)');
+  array[2], 'both platform administrators are asked to review (Bwiza has no hospital admin)');
 select results_eq(format($$select count(*)::int from public.notifications
                            where type = 'emergency.review_needed' and payload ->> 'session_id' = %L$$, :'em_keza'),
-  array[2], 'an Inzira emergency asks the Inzira admin and the platform admin');
+  array[3], 'an Inzira emergency asks the Inzira admin and the platform admins');
 -- Keza is also an Inzira administrator, to test that nobody reviews their own.
 insert into public.hospital_memberships (user_id, hospital_id, role, status, invited_by)
 values (:keza, :inzira, 'admin', 'active', :hadmin);
@@ -161,11 +161,11 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- D41 review
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.review_emergency_access(%L, 'justified')$$, :'em_keza'),
   '42501', 'cannot_review_own_emergency', 'nobody reviews their own emergency');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.get_emergency_access_reviews(true)', array[1],
   'the Inzira admin sees only Inzira''s pending emergency');
 select throws_ok(format($$select public.review_emergency_access(%L, 'justified')$$, :'em1'),
@@ -175,7 +175,7 @@ select is((select emergencies_unreviewed from public.get_safety_counts(:inzira::
 select lives_ok(format($$select public.review_emergency_access(%L, 'justified')$$, :'em_keza'),
   'the Inzira admin marks it justified');
 
-select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.get_emergency_access_reviews(true)', array[3],
   'the platform admin sees the three pending Bwiza emergencies');
 select results_eq(format('select record_number from public.get_emergency_access_reviews() where session_id = %L', :'em1'),
@@ -189,13 +189,13 @@ select throws_ok(format($$select public.review_emergency_access(%L, 'justified')
 select is((select emergencies_unreviewed from public.get_safety_counts()), 2,
   'the platform dashboard counts the two still unreviewed');
 
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is((select review_outcome::text from public.get_my_access_history() where id = :'em1'), 'unjustified',
   'Samuel sees the review outcome');
 select results_eq(format($$select count(*)::int from public.notifications
                            where type = 'access.emergency_reviewed' and payload ->> 'session_id' = %L$$, :'em1'),
   array[1], 'and is notified of it');
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq($$select count(*)::int from public.notifications
                     where type = 'access.emergency_reviewed' and payload ->> 'outcome' = 'unjustified'$$,
   array[1], 'so is the doctor');
@@ -203,7 +203,7 @@ select results_eq($$select count(*)::int from public.notifications
 -- ---------------------------------------------------------------------------
 -- D42: notifications inbox
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok($$update public.notifications set read_at = now()$$, '42501', null,
   'a client cannot update notifications directly');
 select ok(public.mark_notifications_read(array[(select id from public.notifications
@@ -214,9 +214,9 @@ select ok(public.mark_notifications_read() > 0, 'mark all as read');
 select results_eq('select count(*)::int from public.notifications where read_at is null', array[0],
   'nothing is left unread');
 
-select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select id as padmin_note from public.notifications where read_at is null limit 1 \gset
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.mark_notifications_read(array[:'padmin_note'::uuid]), 0,
   'nobody can mark someone else''s notifications');
 reset role;
@@ -229,7 +229,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- D43: data-protection requests (Esther)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.record_my_data_export() as export_id \gset
 select results_eq(format($$select kind::text, status::text from public.data_subject_requests where id = %L$$, :'export_id'),
   $$values ('access', 'completed')$$, 'a download is recorded as a completed access request');
@@ -254,15 +254,15 @@ select public.submit_data_request('objection', 'I object to my data being used f
 select results_eq('select count(*)::int from public.data_subject_requests', array[4],
   'Esther sees all her requests');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.data_subject_requests', 'another patient sees none of them');
 
-select set_config('request.jwt.claims', json_build_object('sub', :uwase, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :uwase, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.data_subject_requests', 'a doctor at another hospital sees none');
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.data_subject_requests', 'hospital admins never see request text (D4)');
 
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select id from public.data_subject_requests', array[:'fix_id'::uuid],
   'her Bwiza doctor sees the correction only');
 select results_eq(format($$select count(*)::int from public.notifications
@@ -277,7 +277,7 @@ select lives_ok(format($$select public.answer_data_request(%L, 'completed', 'Dia
 select throws_ok(format($$select public.answer_data_request(%L, 'declined', 'Changed my mind on this')$$, :'fix_id'),
   '22023', 'data_request_closed', 'an answered request cannot be answered again');
 
-select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select set_eq('select id from public.data_subject_requests', array[:'erase_id'::uuid, :'object_id'::uuid],
   'the platform admin sees erasure and objection, not the correction or the download');
 select is((select rights_open from public.get_safety_counts()), 2, 'the platform dashboard counts two open');
@@ -285,9 +285,22 @@ select throws_ok(format($$select public.answer_data_request(%L, 'declined', 'Leg
   '22023', 'data_request_response_required', 'refusing erasure must state the legal reason in full');
 select lives_ok(format($$select public.answer_data_request(%L, 'declined',
   'Medical records must be kept under the health records retention duty; your record stays, restricted to you and those you share with.')$$, :'erase_id'),
-  'the platform admin declines erasure with the legal reason');
+  'the platform admin proposes declining erasure with the legal reason');
+select results_eq(format($$select status::text from public.data_subject_requests where id = %L$$, :'erase_id'),
+  array['open'], 'D55: a refusal stays open until a second administrator confirms it');
+select throws_ok(format($$select public.confirm_data_request_refusal(%L)$$, :'erase_id'),
+  '42501', 'second_admin_required', 'the proposer cannot confirm their own refusal');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-000000000004', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select is((select count(*)::int from public.notifications where type = 'data_request.refusal_proposed'), 1,
+  'the other platform administrator is asked to confirm');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-000000000004', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+select throws_ok(format($$select public.confirm_data_request_refusal(%L)$$, :'erase_id'),
+  '42501', 'data_request_not_found', 'not with a password-only session (D51)');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-000000000004', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select lives_ok(format($$select public.confirm_data_request_refusal(%L)$$, :'erase_id'),
+  'a second platform administrator confirms the refusal');
 
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq($$select count(*)::int from public.notifications where type = 'data_request.answered'$$,
   array[2], 'Esther is notified of both answers');
 select results_eq(format($$select status::text from public.data_subject_requests where id = %L$$, :'erase_id'),
@@ -302,6 +315,8 @@ select throws_ok(format($$delete from public.data_subject_requests where id = %L
   'P0001', 'data_request_closed', 'requests are never deleted');
 select is((select count(*)::int from public.audit_logs where action in ('data_request.submitted', 'data_request.answered', 'data_request.exported')),
   6, 'every request step is audited');
+select is((select count(*)::int from public.audit_logs where action = 'data_request.refusal_proposed'), 1,
+  'the proposal is audited too');
 
 select * from finish();
 rollback;

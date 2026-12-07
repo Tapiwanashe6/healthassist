@@ -7,7 +7,7 @@ export const metadata = { title: "Sign in" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const t = await getTranslations("auth");
-  const { next, error } = await searchParams;
+  const { next, error, reason } = await searchParams;
 
   return (
     <AuthCard
@@ -25,6 +25,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </>
       }
     >
+      {reason === "idle" && (
+        <p role="status" className="bg-secondary text-primary rounded-lg px-3 py-2.5 text-sm">
+          {t("signedOutIdle")}
+        </p>
+      )}
       <LoginForm
         next={typeof next === "string" ? next : undefined}
         linkError={error === "link_invalid"}

@@ -15,6 +15,16 @@ import type { Database, Json } from "@/types/database";
  *    The caller has already checked, as the signed-in patient, that the
  *    pre-consultation is theirs (src/server/ai/service.ts).
  *
+ * 3. Phase 8 security plumbing, each authorised first in the database or
+ *    acting only on the caller's own verified identity:
+ *    - the sign-in, sign-up and password-reset rate limiter (D55), which
+ *      receives keyed hashes, never an email or IP address;
+ *    - removing authenticator factors after a recovery code or an admin
+ *      reset, only when consume_mfa_reset() finds the recorded grant (D51);
+ *    - recording a document's malware-scan result and deleting a
+ *      quarantined file (D53), after the upload action checked, as the
+ *      signed-in user, that the document is theirs.
+ *
  * Nothing here reads patient data or bypasses RLS for reading.
  */
 function adminClient() {
@@ -137,4 +147,71 @@ export async function aiSaveReport(args: {
 
 export function aiWriteErrorCode(e: unknown): string | null {
   return e instanceof AiWriteError ? e.code : null;
+}
+
+// -----------------------------------------------------------------------------
+// Phase 8 (D51, D53, D55)
+// -----------------------------------------------------------------------------
+export type AuthAction = "sign_in" | "sign_up" | "password_reset";
+
+/** True if the action may go ahead. Fails open only if the limiter errors. */
+export async function checkAuthRateLimit(
+  action: AuthAction,
+  emailHash: string,
+  ipHash: string,
+): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("check_auth_rate_limit", {
+    p_action: action,
+    p_email_hash: emailHash,
+    p_ip_hash: ipHash,
+  });
+  if (error) throw new Error("Rate limiter unavailable");
+  return data === true;
+}
+
+export async function recordSignInFailure(emailHash: string, ipHash: string) {
+  await adminClient().rpc("record_sign_in_failure", {
+    p_email_hash: emailHash,
+    p_ip_hash: ipHash,
+  });
+}
+
+/**
+ * Removes a user's authenticator factors, only if the database holds a fresh,
+ * unused reset grant for them (a recovery code or an admin reset). Returns
+ * false when there was no grant.
+ */
+export async function removeFactorsAfterReset(userId: string): Promise<boolean> {
+  const admin = adminClient();
+  const { data: granted, error } = await admin.rpc("consume_mfa_reset", { p_user_id: userId });
+  if (error) throw new Error("Could not check the reset");
+  if (!granted) return false;
+  const { data, error: listError } = await admin.auth.admin.mfa.listFactors({ userId });
+  if (listError) throw new Error("Could not list factors");
+  for (const f of data.factors) {
+    const { error: delError } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+    if (delError) throw new Error("Could not remove a factor");
+  }
+  return true;
+}
+
+export async function recordDocumentScan(args: {
+  documentId: string;
+  clean: boolean;
+  engine: string;
+  signature?: string;
+}): Promise<"available" | "quarantined"> {
+  const { data, error } = await adminClient().rpc("record_document_scan", {
+    p_document_id: args.documentId,
+    p_clean: args.clean,
+    p_engine: args.engine,
+    p_signature: args.signature,
+  });
+  if (error || !data) throw new Error("Could not record the scan");
+  return data as "available" | "quarantined";
+}
+
+/** Deletes a quarantined file's bytes; the row and its audit trail stay. */
+export async function deleteQuarantinedFile(storagePath: string) {
+  await adminClient().storage.from("patient-documents").remove([storagePath]);
 }

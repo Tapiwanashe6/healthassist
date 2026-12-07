@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { publicEnv } from "@/lib/env";
+import { clearIdleClock, identityHashes, startIdleClock } from "@/lib/auth/activity-cookie";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { checkAuthRateLimit, recordSignInFailure } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import { setLocaleCookie } from "@/i18n/cookie";
@@ -42,9 +44,19 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     .safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return { error: "errors.invalidCredentials" };
 
+  // D55: refuse early after repeated failures for this account or address.
+  const ids = await identityHashes(parsed.data.email);
+  if (!(await checkAuthRateLimit("sign_in", ids.emailHash, ids.ipHash))) {
+    return { error: "errors.rateLimited" };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error || !data.user) return { error: authErrorKey(error?.code) };
+  if (error || !data.user) {
+    if (error?.code === "invalid_credentials") await recordSignInFailure(ids.emailHash, ids.ipHash);
+    return { error: authErrorKey(error?.code) };
+  }
+  await startIdleClock(data.user.id);
 
   // Carry the profile's language into the locale cookie (i18n, ARCHITECTURE §2).
   const { data: profile } = await supabase
@@ -80,6 +92,11 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
     fieldErrors.confirmPassword = "errors.passwordMismatch";
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
 
+  const ids = await identityHashes(parsedEmail.data!);
+  if (!(await checkAuthRateLimit("sign_up", ids.emailHash, ids.ipHash))) {
+    return { error: "errors.rateLimited" };
+  }
+
   const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -104,7 +121,10 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
 // -----------------------------------------------------------------------------
 export async function signOut() {
   const supabase = await createClient();
+  // D52: the user's open chart sessions close with the sign-out.
+  await supabase.rpc("close_my_chart_sessions");
   await supabase.auth.signOut();
+  await clearIdleClock();
   redirect("/login");
 }
 
@@ -117,6 +137,11 @@ export async function requestPasswordReset(
 ): Promise<ActionState> {
   const parsed = email.safeParse(formData.get("email"));
   if (!parsed.success) return { fieldErrors: { email: "errors.invalidEmail" } };
+
+  const ids = await identityHashes(parsed.data);
+  if (!(await checkAuthRateLimit("password_reset", ids.emailHash, ids.ipHash))) {
+    return { error: "errors.rateLimited" };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {

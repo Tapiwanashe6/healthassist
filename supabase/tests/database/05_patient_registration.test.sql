@@ -24,7 +24,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- Registering new and existing patients
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select set_config('test.new', public.register_new_patient(:hospital::uuid, 'Walk-in Patient', '1990-02-03', 'female',
   null, 'INZ-000999')::text, true);
 select matches((select record_number from public.patient_profiles where id = current_setting('test.new')::uuid),
@@ -48,11 +48,11 @@ select is(public.register_existing_patient(:hospital::uuid, 'HA-DGN5T6W2', '2001
   'a patient is registered once per hospital');
 select throws_ok('select 1 from public.patient_lookup_attempts', '42501', null, 'clients cannot read lookup attempts');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok($$select public.register_new_patient('00000000-0000-4000-b000-000000000001', 'Someone', '1990-01-01', 'male')$$,
   '42501', 'not_hospital_admin', 'doctors cannot register patients');
 
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty($$select 1 from public.notifications where type = 'patient.registered_at_hospital'$$,
   'the patient is told when a hospital registers them');
 select results_eq('select count(*)::int from public.hospital_patient_registrations', array[1],
@@ -61,7 +61,7 @@ select results_eq('select count(*)::int from public.hospital_patient_registratio
 -- ---------------------------------------------------------------------------
 -- Demographics ownership
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty(format($$update public.patient_profiles set phone = '+250700000000' where id = %L returning 1$$, :jbosco),
   'admins maintain demographics of records without an account');
 select is_empty(format($$update public.patient_profiles set phone = '+250700000000' where id = %L returning 1$$, :alice),
@@ -76,11 +76,11 @@ select set_config('test.code', public.issue_patient_link_code(:jbosco::uuid, :ho
 select matches(current_setting('test.code'), '^[2-9A-HJKMNP-Z]{5}-[2-9A-HJKMNP-Z]{5}$', 'link code format');
 select throws_ok('select code_hash from public.patient_link_codes', '42501', null, 'admins cannot read code hashes');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.claim_patient_record(current_setting('test.code'), '1962-11-20') ->> 'error', 'already_has_record',
   'an account that already has a record cannot claim another');
 
-select set_config('request.jwt.claims', json_build_object('sub', :claimer, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :claimer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.claim_patient_record(current_setting('test.code'), '1962-11-21') ->> 'error', 'invalid_link_code',
   'the wrong date of birth is refused');
 select is(public.claim_patient_record(lower(current_setting('test.code')), '1962-11-20') ->> 'ok', 'true',
@@ -97,7 +97,7 @@ values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-a000-0000000
 insert into public.patient_link_attempts (user_id, succeeded)
 select '00000000-0000-4000-a000-0000000000c2', false from generate_series(1, 5);
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-0000000000c2', 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-0000000000c2', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.claim_patient_record('AAAAA-AAAAA', '1962-11-20') ->> 'error', 'too_many_attempts',
   'repeated failures are rate-limited');
 
@@ -113,7 +113,7 @@ select results_eq($$select count(*)::int from public.audit_logs where action = '
 insert into public.patient_lookup_attempts (user_id, hospital_id, succeeded)
 select '00000000-0000-4000-a000-000000000002', '00000000-0000-4000-b000-000000000001', false from generate_series(1, 8);
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-000000000002', 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-a000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.register_existing_patient('00000000-0000-4000-b000-000000000001', 'HA-JBN9K3R7', '1962-11-20') ->> 'error',
   'too_many_attempts', 'repeated failed lookups are rate-limited, even with correct details');
 

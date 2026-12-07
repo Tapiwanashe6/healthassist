@@ -15,18 +15,18 @@ select plan(15);
 
 set local role authenticated;
 
-select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.get_my_roles() -> 'licence_verifier_jurisdictions', '["RW"]'::jsonb,
   'an officer''s roles list their jurisdictions');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok($$select public.grant_licence_verifier('dr.keza@inzira.example.test', 'RW')$$,
   '42501', 'not_platform_admin', 'hospital admins cannot appoint officers');
 select is_empty('select 1 from public.licence_verifiers', 'hospital admins cannot list officers');
 select throws_ok(format($$update public.licence_verifiers set revoked_at = now() where user_id = %L$$, :officer),
   '42501', null, 'officers cannot be changed directly');
 
-select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok($$select public.grant_licence_verifier('platform.admin@example.test', 'RW')$$,
   '42501', 'cannot_grant_self', 'nobody appoints themself');
 select throws_ok($$select public.grant_licence_verifier('nobody@example.test', 'RW')$$,
@@ -40,7 +40,7 @@ select throws_ok(format($$select public.revoke_licence_verifier((select id from 
 select lives_ok(format($$select public.revoke_licence_verifier((select id from public.licence_verifiers where user_id = %L), 'Left the council')$$, :officer),
   'the platform admin revokes an officer');
 
-select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.review_doctor_licence(%L, 'verified', 'registry_lookup', 'Entry 0002')$$, :lic_mug),
   '42501', 'not_licence_verifier', 'a revoked officer can no longer review');
 select is_empty('select 1 from public.doctor_licences', 'a revoked officer can no longer read licences');

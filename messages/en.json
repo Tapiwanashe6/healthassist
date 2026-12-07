@@ -66,7 +66,8 @@
     "dataRequests": "Data requests",
     "privacy": "My data",
     "messages": "Messages",
-    "insights": "Insights"
+    "insights": "Insights",
+    "security": "Security"
   },
   "provenance": {
     "patient_reported": "Patient-reported",
@@ -119,7 +120,8 @@
       "generic": "Something went wrong. Please try again."
     },
     "welcomeTitle": "Welcome to HealthAssist AI",
-    "welcomeSubtitle": "Choose a password to finish setting up your account."
+    "welcomeSubtitle": "Choose a password to finish setting up your account.",
+    "signedOutIdle": "You were signed out because you were inactive for a while. Please sign in again."
   },
   "onboarding": {
     "title": "Before you continue",
@@ -609,7 +611,18 @@
     "conversation_not_found": "This conversation could not be found.",
     "conversation_closed": "This conversation is closed. Start a new one if you need to.",
     "invalid_body_marks": "Some of the marked places could not be saved. Please check them.",
-    "body_marks_locked": "These marks can no longer be changed."
+    "body_marks_locked": "These marks can no longer be changed.",
+    "mfa_required": "Confirm with your authenticator app first.",
+    "mfa_invalid_code": "That code didn't work. Enter the 6-digit code your authenticator app shows now.",
+    "mfa_invalid_recovery_code": "That recovery code didn't work, or it has already been used.",
+    "mfa_already_enrolled": "Two-step sign-in is already set up for this account.",
+    "cannot_reset_own_mfa": "You can't reset your own two-step sign-in. Ask another administrator.",
+    "mfa_reset_reason_required": "Give the reason for the reset (at least 10 characters), for example how you checked who is asking.",
+    "second_admin_required": "A second administrator must confirm this refusal.",
+    "security_alert_not_found": "This alert isn't available.",
+    "security_alert_acknowledged": "This alert has already been acknowledged.",
+    "document_quarantined": "This file was blocked by the virus scan and has not been added. It was deleted.",
+    "document_scan_unavailable": "Files can't be checked for viruses right now, so nothing was added. Please try again later."
   },
   "licence": {
     "status": {
@@ -1337,7 +1350,8 @@
       "entered_in_error": "Entered in error"
     },
     "pastAllergies": "{count, plural, one {No longer active (#)} other {No longer active (#)}}",
-    "allergyChanged": "Allergy updated."
+    "allergyChanged": "Allergy updated.",
+    "documentQuarantinedNote": "Blocked by the virus scan. The file was deleted and can't be opened."
   },
   "notifications": {
     "title": "Notifications",
@@ -1371,7 +1385,11 @@
       "message_received": "New message from {hospital}",
       "message_received_team": "New message from a patient at {hospital}",
       "message_urgent": "Urgent: a patient's message at {hospital} may describe an emergency",
-      "message_closed": "A conversation with {hospital} was closed"
+      "message_closed": "A conversation with {hospital} was closed",
+      "data_request_refusal_proposed": "A refusal of a {kind} request needs your confirmation",
+      "security_alert": "A security alert needs attention",
+      "mfa_removed": "Two-step sign-in was removed from your account",
+      "document_quarantined": "A file you uploaded was blocked by the virus scan"
     }
   },
   "emergency": {
@@ -1478,7 +1496,12 @@
     "submit": "Send answer",
     "answered": "Answer sent.",
     "openChart": "Open chart",
-    "caseRef": "Case {ref}"
+    "caseRef": "Case {ref}",
+    "refusalProposed": "Refusal proposed on {date}",
+    "awaitingSecondAdmin": "Waiting for a second platform administrator to confirm.",
+    "confirmRefusal": "Confirm refusal",
+    "refusalSent": "Refusal proposed. A second platform administrator must confirm it before the patient is told.",
+    "refusalConfirmed": "Refusal confirmed. The patient has been told."
   },
   "messages": {
     "title": "Messages",
@@ -1618,5 +1641,78 @@
       "conversations_awaiting_reply": "Messages awaiting a reply",
       "correction_requests_open": "Correction requests to answer"
     }
+  },
+  "security": {
+    "verifyTitle": "Two-step sign-in",
+    "verifySubtitle": "Enter the 6-digit code from your authenticator app.",
+    "codeLabel": "Code",
+    "codeHint": "6 digits. A new code appears every 30 seconds.",
+    "verifySubmit": "Continue",
+    "useRecovery": "Lost your phone? Use a recovery code",
+    "enrolTitle": "Set up two-step sign-in",
+    "enrolRequired": "Your role gives access to patient information, so a second step is required: a code from an authenticator app on your phone.",
+    "enrolOptional": "Add a second step to your sign-in: a code from an authenticator app on your phone.",
+    "enrolStep1": "Install an authenticator app on your phone (any app that supports time-based codes).",
+    "enrolStep2": "Scan the QR code, or type the key into the app.",
+    "enrolStep3": "Enter the 6-digit code the app shows.",
+    "enrolStart": "Show my QR code",
+    "qrAlt": "QR code to add HealthAssist to your authenticator app",
+    "secretLabel": "Or type this key into the app:",
+    "enrolConfirm": "Turn on two-step sign-in",
+    "enrolled": "Two-step sign-in is on.",
+    "recovered": "Your old authenticator has been removed. Set up a new one to continue.",
+    "codesTitle": "Recovery codes",
+    "codesSubtitle": "If you lose your phone, each code lets you sign in once and set up a new authenticator. Keep them somewhere safe.",
+    "codesShownOnce": "Save these codes now. They are shown only once; creating new codes cancels these.",
+    "codesLeft": "You have {count, plural, one {# unused code} other {# unused codes}}.",
+    "codesNone": "You have no recovery codes yet.",
+    "codesCreate": "Create recovery codes",
+    "codesRegenerate": "Replace my recovery codes",
+    "continue": "Continue",
+    "recoverTitle": "Use a recovery code",
+    "recoverSubtitle": "Enter one of the recovery codes you saved. Your old authenticator will be removed and you will set up a new one.",
+    "recoveryCodeLabel": "Recovery code",
+    "recoverSubmit": "Use code",
+    "backToCode": "Back to the code from my app",
+    "patientTitle": "Two-step sign-in",
+    "patientOn": "On. You sign in with your password and a code from your authenticator app.",
+    "patientOff": "Off. Turn it on to protect your record even if someone learns your password.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnedOff": "Two-step sign-in is off.",
+    "manageCodes": "Recovery codes",
+    "resetTitle": "Two-step sign-in",
+    "resetHint": "If this doctor has lost their authenticator, reset it after checking who is asking. They will set up a new one at their next sign-in. The reset is recorded with your reason.",
+    "resetReason": "Reason, and how you checked their identity",
+    "resetSubmit": "Reset two-step sign-in",
+    "mfaResetDone": "Reset. They will set up a new authenticator at their next sign-in.",
+    "idleTitle": "Are you still there?",
+    "idleBody": "For your patients' privacy you will be signed out in about a minute.",
+    "idleStay": "Stay signed in",
+    "adminTitle": "Security",
+    "adminSubtitle": "Alerts about unusual activity. Each shows what was counted, never a patient's name. Acknowledge an alert once you have looked into it.",
+    "alertsTitle": "Alerts",
+    "noAlerts": "No alerts.",
+    "allHospitals": "Platform",
+    "newBadge": "New",
+    "acknowledgedBadge": "Acknowledged",
+    "observed": "{observed} counted (alert at {threshold})",
+    "acknowledgedOn": "Acknowledged {date}",
+    "acknowledge": "Acknowledge",
+    "acknowledgeNote": "What you found (optional)",
+    "acknowledged": "Alert acknowledged.",
+    "alertKinds": {
+      "emergency_burst_hospital": "Many emergency accesses at this hospital",
+      "emergency_burst_patient": "Repeated emergency access to one patient",
+      "failed_lookups": "Repeated failed record-number lookups by one doctor",
+      "sign_in_failures": "Repeated failed sign-ins for one account",
+      "data_request_overdue": "A data-protection request is overdue",
+      "malware_blocked": "An uploaded file was blocked by the virus scan"
+    },
+    "chainTitle": "Audit log integrity",
+    "chainIntact": "Verified: all {count} entries are intact and in order.",
+    "chainBroken": "The audit log has been altered at entry {seq}. Treat this as a security incident.",
+    "chainUnavailable": "The check could not run.",
+    "chainHint": "Each entry is linked to the one before by a hash, so changing or removing an entry is detected here."
   }
 }

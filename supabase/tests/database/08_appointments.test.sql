@@ -47,7 +47,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- Slots
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty(format('select 1 from public.get_available_slots(%L)', :hospital), 'open slots are offered');
 select is_empty(format('select 1 from public.get_available_slots(%L) where doctor_id <> %L', :hospital, :keza),
   'only doctors with a verified licence offer slots');
@@ -61,14 +61,14 @@ select results_eq('select count(*)::int from public.get_my_appointments()', arra
 select is_empty(format('select 1 from public.appointments where patient_id <> %L', :alice),
   'a patient cannot read other patients'' appointments');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.patient_profiles where id = %L', :diane),
   'without a care relationship the doctor cannot see the patient');
 
 -- ---------------------------------------------------------------------------
 -- Staff: create, schedule, reschedule
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.create_appointment(%L, %L, %L, current_date + 3, '10:00', 30)$$, :hospital, :diane, :keza),
   '22023', 'patient_not_registered', 'staff book only patients registered at their hospital');
 select throws_ok(format($$select public.schedule_appointment(%L, %L, current_date + 10, '14:00', 30)$$, :samuel_req, :mugisha),
@@ -87,7 +87,7 @@ select lives_ok(format($$select public.schedule_appointment(%L, %L, current_date
 -- ---------------------------------------------------------------------------
 -- Patient booking at a hospital that doesn't hold their record (D24)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select starts_at as slot1,
        (starts_at at time zone 'Africa/Kigali')::date as slot1_date,
        (starts_at at time zone 'Africa/Kigali')::time as slot1_time
@@ -105,7 +105,7 @@ select ok(exists (select 1 from public.hospital_patient_registrations where pati
 select id as diane_appt from public.appointments where patient_id = :diane::uuid \gset
 
 -- No double-booking.
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.book_appointment(%L, %L, %L)', :hospital, :keza, :'slot1'),
   '22023', 'slot_unavailable', 'a booked slot cannot be booked again');
 select is_empty(format('select 1 from public.get_available_slots(%L, null, 31) where starts_at = %L', :hospital, :'slot1'),
@@ -114,7 +114,7 @@ select is_empty(format('select 1 from public.get_available_slots(%L, null, 31) w
 -- ---------------------------------------------------------------------------
 -- The doctor
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty(format('select 1 from public.patient_profiles where id = %L', :diane),
   'an assigned appointment gives the doctor the patient''s basic identity');
 select results_eq(format('select count(*)::int from public.get_doctor_appointments() where id = %L', :'diane_appt'), array[1],
@@ -124,7 +124,7 @@ select throws_ok(format($$select public.add_doctor_schedule(%L, %L, array[6]::sm
 select throws_ok(format($$select public.update_appointment_status(%L, 'checked_in')$$, :'diane_appt'),
   '42501', 'not_allowed', 'doctors do not check patients in');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.update_appointment_status(%L, 'checked_in')$$, :'diane_appt'),
   '22023', 'check_in_not_open', 'check-in opens on the day of the appointment');
 select throws_ok(format($$select public.update_appointment_status(%L, 'no_show')$$, :'diane_appt'),
@@ -135,7 +135,7 @@ reset role;
 insert into public.licence_reviews (licence_id, reviewer_id, decision, method, evidence_reference)
 values (:lic_mug, :officer, 'verified', 'registry_lookup', 'Register entry DEMO-RMDC-0002');
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.create_appointment(%L, %L, %L, %L, %L, 30)', :hospital, :diane, :mugisha, :'slot1_date', :'slot1_time'),
   '23P01', 'patient_time_conflict', 'a patient cannot have two appointments at the same time');
 
@@ -147,20 +147,20 @@ insert into public.appointments (id, patient_id, hospital_id, doctor_id, starts_
 values (:today_appt, :jbosco, :hospital, :keza, now(), now() + interval '20 minutes', 'scheduled', :hadmin, 'staff');
 set local role authenticated;
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.update_appointment_status(%L, 'checked_in')$$, :today_appt), 'the admin checks the patient in');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.update_appointment_status(%L, 'completed')$$, :today_appt),
   '22023', 'invalid_status_transition', 'a visit is started before it is completed');
 select lives_ok(format($$select public.update_appointment_status(%L, 'in_progress')$$, :today_appt), 'the doctor starts the visit');
-select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.update_appointment_status(%L, 'completed')$$, :today_appt),
   '42501', 'appointment_not_found', 'another doctor cannot complete the visit');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.update_appointment_status(%L, 'completed')$$, :today_appt), 'the assigned doctor completes the visit');
 select throws_ok(format($$update public.appointments set status = 'scheduled' where id = %L$$, :today_appt),
   '42501', null, 'appointments cannot be updated directly');
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.cancel_appointment(%L, 'Patient left')$$, :today_appt),
   '22023', 'invalid_status_transition', 'a completed visit cannot be cancelled');
 
@@ -198,7 +198,7 @@ select is_empty(format($$select 1 from public.notifications where user_id = %L a
 -- Request limits
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select public.request_appointment(%L, current_date - 1)', :hospital),
   '22023', 'invalid_preferred_date', 'a preferred date cannot be in the past');
 select lives_ok(format($$select public.request_appointment(%L, current_date + 3, null, 'morning', 'Check-up')$$, :hospital),
@@ -215,28 +215,28 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- Other hospitals and other patients
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :admin2, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :admin2, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format('select * from public.get_hospital_appointments(%L)', :hospital),
   '42501', 'not_hospital_admin', 'an admin of another hospital cannot list the appointments');
 select is_empty('select 1 from public.appointments', 'an admin of another hospital reads no appointments');
 select throws_ok(format($$select public.cancel_appointment(%L, 'Not mine')$$, :'diane_appt'),
   '42501', 'appointment_not_found', 'an admin of another hospital cannot cancel');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.cancel_appointment(%L, 'Not mine')$$, :'diane_appt'),
   '42501', 'appointment_not_found', 'a patient cannot cancel someone else''s appointment');
 
 -- ---------------------------------------------------------------------------
 -- Patient cancels: reason required; the care relationship ends
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :diane_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.cancel_appointment(%L, ' ')$$, :'diane_appt'),
   '22023', 'cancellation_reason_required', 'cancelling needs a reason');
 select lives_ok(format($$select public.cancel_appointment(%L, 'Feeling better')$$, :'diane_appt'),
   'the patient cancels their appointment');
 select ok(not private.has_care_relationship(:diane::uuid, :keza::uuid, :hospital::uuid),
   'a cancelled appointment ends the care relationship');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.patient_profiles where id = %L', :diane),
   'after cancellation the doctor no longer sees the patient');
 reset role;
@@ -247,7 +247,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- Schedules (D25)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.add_doctor_schedule(%L, %L, array[6, 1]::smallint[], '10:00', '11:00', 30)$$, :hospital, :keza),
   '23P01', 'schedule_overlaps', 'a doctor''s working hours cannot overlap, and nothing is saved when one day clashes');
 select throws_ok(format($$select public.add_doctor_schedule(%L, %L, array[6]::smallint[], '11:00', '10:00', 30)$$, :hospital, :keza),
@@ -255,15 +255,15 @@ select throws_ok(format($$select public.add_doctor_schedule(%L, %L, array[6]::sm
 select (public.add_doctor_schedule(:hospital::uuid, :keza::uuid, array[6]::smallint[], '09:00', '11:00', 30))[1] as sat_id \gset
 select isnt(:'sat_id'::uuid, null::uuid, 'the admin adds working hours');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.doctor_schedules', array[6], 'a doctor reads their own schedule');
 select throws_ok(format('select public.end_doctor_schedule(%L)', :'sat_id'),
   '42501', 'schedule_not_found', 'a doctor cannot end working hours');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.doctor_schedules', 'patients cannot read schedules');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format('select public.end_doctor_schedule(%L)', :'sat_id'), 'the admin ends working hours');
 select throws_ok(format('select public.end_doctor_schedule(%L)', :'sat_id'),
   '42501', 'schedule_not_found', 'ended hours cannot be ended again');

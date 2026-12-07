@@ -56,44 +56,54 @@ export async function DocumentList({
                 date: format.dateTime(new Date(d.withdrawn_at!), { dateStyle: "medium" }),
               })}
             </p>
-          ) : null}
-          <div className="flex flex-wrap items-start gap-3">
-            <ActionForm
-              action={openDocument}
-              submitLabel={t("openDocument")}
-              submitVariant="outline"
-              inlineSubmit
-              className="space-y-1"
+          ) : d.status === "quarantined" ? (
+            // D53: the scan found something; the file was deleted and cannot be opened.
+            <p
+              role="status"
+              className="bg-destructive-soft text-destructive rounded-md px-2.5 py-1.5 text-xs"
             >
-              <input type="hidden" name="documentId" value={d.id} />
-            </ActionForm>
-            {audience === "patient" && d.uploader === "patient" && d.status === "available" && (
-              <details className="text-sm">
-                <summary className="text-brand-blue cursor-pointer pt-2 font-medium">
-                  {t("withdrawDocument")}
-                </summary>
-                <ActionForm
-                  action={withdrawMyDocument}
-                  submitLabel={t("withdraw")}
-                  submitVariant="destructive"
-                  inlineSubmit
-                  className="mt-2 space-y-3"
-                >
-                  <input type="hidden" name="documentId" value={d.id} />
-                  <TextField
-                    name="reason"
-                    id={`withdraw-reason-${d.id}`}
-                    label={t("withdrawReason")}
-                    maxLength={500}
-                  />
-                  <label className="flex items-start gap-3">
-                    <input type="checkbox" name="confirm" className="mt-0.5 size-5 shrink-0" />
-                    <span>{t("withdrawConfirm")}</span>
-                  </label>
-                </ActionForm>
-              </details>
-            )}
-          </div>
+              {t("documentQuarantinedNote")}
+            </p>
+          ) : null}
+          {d.status !== "quarantined" && (
+            <div className="flex flex-wrap items-start gap-3">
+              <ActionForm
+                action={openDocument}
+                submitLabel={t("openDocument")}
+                submitVariant="outline"
+                inlineSubmit
+                className="space-y-1"
+              >
+                <input type="hidden" name="documentId" value={d.id} />
+              </ActionForm>
+              {audience === "patient" && d.uploader === "patient" && d.status === "available" && (
+                <details className="text-sm">
+                  <summary className="text-brand-blue cursor-pointer pt-2 font-medium">
+                    {t("withdrawDocument")}
+                  </summary>
+                  <ActionForm
+                    action={withdrawMyDocument}
+                    submitLabel={t("withdraw")}
+                    submitVariant="destructive"
+                    inlineSubmit
+                    className="mt-2 space-y-3"
+                  >
+                    <input type="hidden" name="documentId" value={d.id} />
+                    <TextField
+                      name="reason"
+                      id={`withdraw-reason-${d.id}`}
+                      label={t("withdrawReason")}
+                      maxLength={500}
+                    />
+                    <label className="flex items-start gap-3">
+                      <input type="checkbox" name="confirm" className="mt-0.5 size-5 shrink-0" />
+                      <span>{t("withdrawConfirm")}</span>
+                    </label>
+                  </ActionForm>
+                </details>
+              )}
+            </div>
+          )}
         </li>
       ))}
     </ul>

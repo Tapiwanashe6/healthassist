@@ -62,11 +62,14 @@ test.describe("each role lands on its own workspace and cannot reach others", ()
     }
   });
 
-  test("unverified doctor sees no patients", async ({ page }) => {
-    await signIn(page, users.unverifiedDoctor);
-    await expect(page).toHaveURL(/\/doctor$/);
-    await expect(page.getByText("Licence verification pending")).toBeVisible();
-    await expect(page.getByText("No patients are assigned to you yet.")).toBeVisible();
+  test("doctor without an authenticator must set one up first (D51)", async ({ page }) => {
+    await signIn(page, users.unverifiedDoctor, undefined, { mfa: false });
+    await expect(page).toHaveURL(/\/mfa$/);
+    await expect(page.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
+    for (const path of ["/doctor", "/doctor/patients", "/patient"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/mfa$/);
+    }
   });
 
   test("hospital admin", async ({ page }) => {

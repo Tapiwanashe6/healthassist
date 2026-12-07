@@ -67,11 +67,11 @@ select isnt_empty($$select 1 from cron.job where jobname = 'record-licence-expir
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 
-select set_config('request.jwt.claims', json_build_object('sub', :admin2, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :admin2, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.submit_doctor_licence(%L, %L, 'X-1', current_date + 100)$$, :mugisha, :rmdc),
   '42501', 'not_allowed_to_submit_licence', 'an admin of another hospital cannot submit a licence for the doctor');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.submit_doctor_licence(%L, %L, 'X-1', current_date - 1)$$, :mugisha, :rmdc),
   '22023', 'licence_already_expired', 'an already expired licence cannot be submitted');
 select throws_ok(format($$select public.submit_doctor_licence(%L, gen_random_uuid(), 'X-1', current_date + 100)$$, :mugisha),
@@ -89,16 +89,16 @@ select is((select submitted_by from public.doctor_licences where licence_number 
 select throws_ok(format($$select public.review_doctor_licence(%L, 'verified', 'registry_lookup', 'Register entry 0002')$$, :lic_mug),
   '42501', 'not_licence_verifier', 'a hospital admin cannot verify a licence');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.review_doctor_licence(%L, 'verified', 'registry_lookup', 'Register entry 0002')$$, :lic_mug),
   '42501', 'not_licence_verifier', 'a doctor cannot verify a licence');
 
-select set_config('request.jwt.claims', json_build_object('sub', :officer_ke, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :officer_ke, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.review_doctor_licence(%L, 'verified', 'registry_lookup', 'Register entry 0002')$$, :lic_mug),
   '42501', 'licence_not_found', 'an officer cannot review a licence from another jurisdiction');
 select is_empty('select 1 from public.doctor_licences', 'an officer sees no licences from other jurisdictions');
 
-select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq($$select count(*)::int from public.get_licence_verification_queue()$$, array[2],
   'the officer''s queue holds the pending licences in their jurisdiction');
 select throws_ok(format($$select public.review_doctor_licence(%L, 'verified')$$, :lic_mug),
@@ -128,19 +128,19 @@ insert into public.doctor_profiles (user_id) values (:officer);
 insert into public.doctor_licences (id, doctor_id, licence_number, licensing_body, authority_id, jurisdiction_code, expires_on, submitted_by)
 values ('00000000-0000-4000-e000-0000000000a1', :officer, 'DEMO-SELF', 'Rwanda Medical and Dental Council', :rmdc, 'RW', current_date + 100, :officer);
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :officer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok($$select public.review_doctor_licence('00000000-0000-4000-e000-0000000000a1', 'verified', 'registry_lookup', 'Entry SELF')$$,
   '42501', 'cannot_review_own_licence', 'nobody verifies their own licence');
 
 -- ---------------------------------------------------------------------------
 -- Visibility and immutability
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :mugisha, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.doctor_licences', array[2], 'a doctor sees only their own licences');
 select throws_ok(format($$update public.doctor_licences set licence_number = 'X' where id = %L$$, :lic_mug),
   '42501', null, 'licence details cannot be edited by the doctor');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.doctor_licences', 'patients cannot read licences');
 
 reset role;

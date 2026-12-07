@@ -12,7 +12,7 @@ select plan(9);
 
 set local role authenticated;
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq($$select count(*)::int from public.preview_consent_exposure('full_history')$$, array[9],
   'full history covers every record type');
 select ok((select bool_and(includes_future) from public.preview_consent_exposure('full_history')),
@@ -30,10 +30,10 @@ select results_eq($$select name from public.get_sharing_recipients() where kind 
 select is_empty(format($$select 1 from public.get_sharing_recipients() where id = %L$$, :mugisha),
   'doctors without a verified licence are not offered');
 
-select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :samuel_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(public.get_my_consent_detail('00000000-0000-0000-0000-000000000000'), null, 'unknown or foreign consents return nothing');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok($$select * from public.preview_consent_exposure('full_history')$$, '42501', 'not_a_patient',
   'only patients preview their own exposure');
 

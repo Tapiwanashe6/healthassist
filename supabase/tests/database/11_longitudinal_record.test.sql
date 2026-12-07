@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(109);
+select plan(110);
 
 \set esther_user '\'00000000-0000-4000-a000-000000000025\''
 \set alice_user  '\'00000000-0000-4000-a000-000000000021\''
@@ -61,7 +61,7 @@ select is((select file_size_limit::bigint from storage.buckets where id = 'patie
 -- The patient sees her whole record, but results only once reviewed (D37)
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.encounters', array[3], 'Esther sees her visits at all three hospitals');
 select results_eq('select count(*)::int from public.medications', array[4],
   'she sees every medicine: three prescribed and one she added');
@@ -74,20 +74,20 @@ select results_eq('select count(*)::int from public.result_reviews', array[2], '
 select results_eq('select (select count(*) from public.treatment_outcomes)::int + (select count(*) from public.allergies)::int',
   array[2], 'she sees her reported outcome and her verified allergy');
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty($$select 1 from public.medications where patient_id = '00000000-0000-4000-d000-000000000025'
                   union all select 1 from public.investigations union all select 1 from public.investigation_results
                   union all select 1 from public.treatment_outcomes where patient_id = '00000000-0000-4000-d000-000000000025'$$,
   'another patient reads none of it');
 
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty($$select 1 from public.medications union all select 1 from public.medication_changes
                   union all select 1 from public.investigations union all select 1 from public.investigation_results
                   union all select 1 from public.result_reviews union all select 1 from public.documents
                   union all select 1 from public.treatment_outcomes union all select 1 from public.allergy_status_changes$$,
   'hospital admins read nothing clinical (D4)');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.medications union all select 1 from public.investigations',
   'without an open chart a doctor reads nothing');
 
@@ -108,13 +108,13 @@ select isnt_empty(format('select 1 from public.investigation_results where id = 
 select is_empty('select 1 from public.treatment_outcomes union all select 1 from public.allergies where patient_id = ''00000000-0000-4000-d000-000000000025''',
   'own hospital only: Bwiza''s outcome and allergy are hidden');
 
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.open_patient_chart(:esther::uuid, :bwiza::uuid, 'Asthma review') as nshuti_session \gset
 select results_eq('select count(*)::int from public.treatment_outcomes', array[1],
   'Bwiza sees the outcome Esther reported about her Bwiza visit (D39)');
 select results_eq('select count(*)::int from public.allergies', array[1], 'Bwiza sees its own verified allergy');
 
-select set_config('request.jwt.claims', json_build_object('sub', :uwase, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :uwase, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.open_patient_chart(:esther::uuid, :amahoro::uuid, null) as uwase_session \gset
 select is_empty('select 1 from public.treatment_outcomes union all select 1 from public.allergies',
   'Amahoro sees neither (they belong to Bwiza)');
@@ -124,28 +124,28 @@ select results_eq('select count(*)::int from public.medication_changes', array[1
 -- ---------------------------------------------------------------------------
 -- Scope 2: selected record types (tests and results) for Inzira
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.grant_sharing_consent('selected', :'policy'::uuid, :inzira::uuid, null,
   '[{"resource_type": "investigation"}]'::jsonb) as consent_types \gset
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.investigations', array[3],
   'with tests shared, Dr. Keza sees all three hospitals'' tests');
 select results_eq('select count(*)::int from public.investigation_results', array[3], '... and their results');
 select results_eq('select count(*)::int from public.encounters where patient_id = ''00000000-0000-4000-d000-000000000025''',
   array[1], '... but still only Inzira''s visit notes');
 select results_eq('select count(*)::int from public.medications', array[1], '... and only Inzira''s medicines');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format('select public.revoke_sharing_consent(%L, %L)', :'consent_types', 'Done'), 'Esther stops sharing tests');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.investigations', array[1], 'after revocation only Inzira''s test remains');
 
 -- ---------------------------------------------------------------------------
 -- Scope 3: one specific visit (the Bwiza asthma visit)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.grant_sharing_consent('selected', :'policy'::uuid, :inzira::uuid, null,
   jsonb_build_array(jsonb_build_object('resource_type', 'encounter', 'resource_id', :e2::text))) as consent_one \gset
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select hospital_id::text from public.encounters where patient_id = ''00000000-0000-4000-d000-000000000025'' order by hospital_id',
   array['00000000-0000-4000-b000-000000000001', '00000000-0000-4000-b000-000000000003'],
   'one shared visit: Inzira''s and the Bwiza visit, not Amahoro''s');
@@ -153,14 +153,14 @@ select results_eq(format('select count(*)::int from public.investigations where 
   'the shared visit''s test comes with it');
 select is_empty(format('select 1 from public.encounters where id = %L', :e1), 'the Amahoro visit stays hidden');
 select is_empty('select 1 from public.treatment_outcomes', 'outcomes are a separate type and were not shared');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format('select public.revoke_sharing_consent(%L, null)', :'consent_one'), 'Esther stops sharing the visit');
 
 -- ---------------------------------------------------------------------------
 -- Scope 4: full history
 -- ---------------------------------------------------------------------------
 select public.grant_sharing_consent('full_history', :'policy'::uuid, :inzira::uuid) as consent_full \gset
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.encounters where patient_id = ''00000000-0000-4000-d000-000000000025''',
   array[3], 'full history: all three visits');
 select results_eq('select count(*)::int from public.medications', array[4],
@@ -189,7 +189,7 @@ select throws_ok(format($$select public.stop_medication(%L, 'stopped', 'Again pl
 select throws_ok(format($$select public.stop_medication(%L, 'stopped', 'no', %L)$$, :med_salb, :inzira),
   '22023', 'change_reason_required', 'stopping needs a reason');
 
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.add_my_medication('Paracetamol', '500 mg', 'When needed') as med_mine \gset
 select is((select source::text || '/' || coalesce(hospital_id::text, 'none') from public.medications where id = :'med_mine'),
   'patient/none', 'the patient adds a medicine she takes (patient-reported, no hospital)');
@@ -204,7 +204,7 @@ select is((select hospital_id from public.medication_changes where medication_id
 -- Revocation: Inzira keeps its own records only (D31)
 -- ---------------------------------------------------------------------------
 select lives_ok(format('select public.revoke_sharing_consent(%L, null)', :'consent_full'), 'Esther revokes full history');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select count(*)::int from public.medications', array[2],
   'after revocation: Inzira''s two medicines (iron and folic acid) remain, nothing else');
 select throws_ok(format($$select public.stop_medication(%L, 'stopped', 'Not needed now', %L)$$, :med_vitd, :inzira),
@@ -252,31 +252,31 @@ select isnt_empty(format('select 1 from public.investigation_results where id = 
 select throws_ok(format($$select public.record_investigation_result(%L, 'Again', 'normal', current_date)$$, :'inv'),
   '22023', 'result_exists', 'a second original result is refused (correct it instead)');
 
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.investigation_results where id = %L', :'res'),
   'the patient does not see it before review');
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.review_investigation_result(%L)$$, :'res'),
   '42501', 'not_an_active_verified_doctor', 'a doctor at another hospital cannot release it');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.review_investigation_result(:'res', 'Your iron stores are low; keep taking the tablets.') \gset
 select throws_ok(format($$select public.review_investigation_result(%L)$$, :'res'),
   '22023', 'result_already_reviewed', 'a result is released once');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty(format('select 1 from public.investigation_results where id = %L', :'res'),
   'after review the patient sees the result');
 select isnt_empty($$select 1 from public.notifications where type = 'result.released'$$,
   'and is notified');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.record_investigation_result(%L, 'Ferritin 18', 'abnormal', current_date, %L, 'no')$$, :'inv', :'res'),
   '22023', 'change_reason_required', 'a corrected result needs a reason');
 select public.record_investigation_result(:'inv', 'Ferritin 18 ug/L (fictional)', 'abnormal', current_date, :'res',
   'Transcription error') as res2 \gset
 select throws_ok(format($$select public.record_investigation_result(%L, 'Ferritin 19', 'abnormal', current_date, %L, 'Another fix')$$, :'inv', :'res'),
   '22023', 'result_already_corrected', 'each version is corrected once');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(format('select id::text from public.investigation_results where investigation_id = %L', :'inv'),
   array[:'res'::text], 'until the correction is reviewed the patient sees only the reviewed version');
 
@@ -288,7 +288,7 @@ select is((select hospital_id from public.treatment_outcomes where id = :'outcom
   'a patient''s outcome belongs to the hospital of the visit');
 select throws_ok(format($$select public.report_treatment_outcome(%L, 'better')$$, :alice_enc),
   '42501', 'encounter_not_found', 'only about her own visits');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty(format('select 1 from public.treatment_outcomes where id = %L', :'outcome'),
   'Inzira sees it without any consent (D39)');
 select lives_ok(format($$select public.record_clinical_outcome(%L, 'better', 'Hb improving')$$, :e3),
@@ -299,7 +299,7 @@ select throws_ok(format($$select public.record_clinical_outcome(%L, 'better')$$,
 -- ---------------------------------------------------------------------------
 -- Allergy status (no longer warns when prescribing)
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(private.prescription_allergy_matches(:esther::uuid, 'Ibuprofen 400 mg'), array['Ibuprofen (fictional)'],
   'the verified allergy warns when prescribing');
 select throws_ok(format($$select public.change_allergy_status(%L, %L, 'resolved', 'ok')$$, :allergy_ibu, :bwiza),
@@ -312,7 +312,7 @@ select is(private.prescription_allergy_matches(:esther::uuid, 'Ibuprofen 400 mg'
   'an allergy entered in error no longer warns');
 select throws_ok(format($$select public.change_allergy_status(%L, %L, 'resolved', 'Second change')$$, :allergy_ibu, :bwiza),
   '22023', 'allergy_already_changed', 'the status changes once');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select kind::text from public.allergy_status_changes', array['entered_in_error'],
   'the patient sees the change');
 
@@ -329,21 +329,28 @@ from public.register_document(:esther::uuid, 'Lab report from a private clinic (
 select is(:'doc_path', 'patients/' || :esther || '/' || :'doc', 'the file lives under patients/{patient_id}/');
 select is((select uploader::text || '/' || status::text from public.documents where id = :'doc'), 'patient/pending',
   'a patient upload starts pending');
-select throws_ok(format('select public.confirm_document_upload(%L)', :'doc'),
-  '22023', 'document_upload_missing', 'it cannot be confirmed before the file is uploaded');
+select throws_ok(format('select public.record_document_scan(%L, true, %L)', :'doc', 'test'),
+  '42501', null, 'D53: a client cannot record its own scan result');
+set local role service_role;
+select throws_ok(format('select public.record_document_scan(%L, true, %L)', :'doc', 'test'),
+  '22023', 'document_upload_missing', 'nothing is scanned before the file is uploaded');
+set local role authenticated;
 
 -- The storage service writes the object (simulated here).
 reset role;
 insert into storage.objects (bucket_id, name, metadata)
 values ('patient-documents', :'doc_path', '{"size": 2048, "mimetype": "application/pdf"}'::jsonb);
 set local role authenticated;
-select lives_ok(format('select public.confirm_document_upload(%L)', :'doc'), 'the upload is confirmed');
+set local role service_role;
+select lives_ok(format('select public.record_document_scan(%L, true, %L)', :'doc', 'test-scanner'),
+  'the server records a clean scan');
+set local role authenticated;
 select is((select status::text from public.documents where id = :'doc'), 'available', 'the document is available');
 select isnt_empty(format($$select 1 from storage.objects where name = %L$$, :'doc_path'),
   'the patient can read her file in storage');
 select is(public.open_document(:'doc'), :'doc_path', 'opening returns the path to sign');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format($$select 1 from public.documents where id = %L union all
                          select 1 from storage.objects where name = %L$$, :'doc', :'doc_path'),
   'without consent the doctor sees neither the row nor the file');
@@ -361,27 +368,30 @@ reset role;
 insert into storage.objects (bucket_id, name, metadata)
 values ('patient-documents', :'cdoc_path', '{"size": 512, "mimetype": "image/png"}'::jsonb);
 set local role authenticated;
-select lives_ok(format('select public.confirm_document_upload(%L)', :'cdoc'), 'the clinician confirms the upload');
-select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated')::text, true);
+set local role service_role;
+select lives_ok(format('select public.record_document_scan(%L, true, %L)', :'cdoc', 'test-scanner'),
+  'the clinician''s upload is scanned clean');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :nshuti, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format('select 1 from public.documents where id = %L', :'cdoc'), 'another hospital does not see it');
 
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.grant_sharing_consent('selected', :'policy'::uuid, :inzira::uuid, null,
   '[{"resource_type": "document"}]'::jsonb) as consent_docs \gset
 select throws_ok(format('select public.withdraw_my_document(%L)', :'cdoc'), '22023', 'document_not_withdrawable',
   'the patient cannot withdraw a clinician''s document');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select isnt_empty(format($$select 1 from storage.objects where name = %L$$, :'doc_path'),
   'with documents shared, the doctor can read the patient''s file');
 select is(public.open_document(:'doc'), :'doc_path', 'and open it');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.withdraw_my_document(%L, 'Uploaded the wrong file')$$, :'doc'),
   'the patient withdraws her own upload');
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty(format($$select 1 from public.documents where id = %L union all
                          select 1 from storage.objects where name = %L$$, :'doc', :'doc_path'),
   'a withdrawn document is hidden from clinicians, even with consent (D38)');
-select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :esther_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is((select status::text from public.documents where id = :'doc'), 'withdrawn', 'the patient still sees it, marked withdrawn');
 
 -- ---------------------------------------------------------------------------

@@ -33,6 +33,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   nav.push(
     { href: "/admin/emergency", label: t("emergencyReviews"), icon: "emergency" },
     { href: "/admin/insights", label: t("insights"), icon: "insights" },
+    { href: "/admin/security", label: t("security"), icon: "security" },
   );
   if (isPlatformAdmin)
     nav.push(

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { BadgeCheck, FileUp, UserRound } from "lucide-react";
+import { BadgeCheck, FileUp, KeyRound, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
-import { SelectField } from "@/components/forms/form-controls";
+import { SelectField, TextAreaField } from "@/components/forms/form-controls";
 import { LicenceSubmitForm } from "@/components/doctor/licence-submit-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/layout/section-card";
@@ -10,6 +10,7 @@ import { LicenceHistory } from "@/components/staff/licence-history";
 import { requireAdminHospital } from "@/lib/admin/context";
 import { createClient } from "@/lib/supabase/server";
 import { updateMembership } from "@/server/actions/admin";
+import { resetStaffMfa } from "@/server/actions/mfa";
 
 export const metadata = { title: "Doctor" };
 
@@ -17,7 +18,7 @@ export default async function DoctorDetailPage({ params }: PageProps<"/admin/doc
   const { userId } = await params;
   const { hospital, viewer } = await requireAdminHospital();
   const supabase = await createClient();
-  const t = await getTranslations("admin");
+  const [t, ts] = await Promise.all([getTranslations("admin"), getTranslations("security")]);
 
   const { data: membership } = await supabase
     .from("hospital_memberships")
@@ -104,6 +105,26 @@ export default async function DoctorDetailPage({ params }: PageProps<"/admin/doc
             </div>
           )}
         </SectionCard>
+
+        {!isSelf && membership.status === "active" && (
+          <SectionCard title={ts("resetTitle")} icon={KeyRound}>
+            <p className="text-muted-foreground mb-3 text-sm">{ts("resetHint")}</p>
+            <ActionForm
+              action={resetStaffMfa}
+              submitLabel={ts("resetSubmit")}
+              submitVariant="outline"
+            >
+              <input type="hidden" name="userId" value={userId} />
+              <TextAreaField
+                name="reason"
+                label={ts("resetReason")}
+                required
+                minLength={10}
+                maxLength={500}
+              />
+            </ActionForm>
+          </SectionCard>
+        )}
       </div>
     </>
   );

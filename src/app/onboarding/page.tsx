@@ -6,7 +6,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { TextField } from "@/components/forms/form-controls";
 import { PendingInvitations } from "@/components/staff/pending-invitations";
 import { homePathFor } from "@/lib/auth/roles";
-import { getViewer } from "@/lib/auth/session";
+import { getViewer, mfaGate } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/server/actions/auth";
 import { claimRecord } from "@/server/actions/onboarding";
@@ -33,6 +33,9 @@ export default async function OnboardingPage() {
         <PolicyAcceptanceForm policies={viewer.pendingPolicies} />
       </>
     );
+  } else if (mfaGate(viewer.mfa)) {
+    // D51: staff roles are hidden until the second step; don't mistake them for new patients.
+    redirect("/mfa");
   } else if (viewer.workspaces.length > 0) {
     redirect(homePathFor(viewer.roles));
   } else {

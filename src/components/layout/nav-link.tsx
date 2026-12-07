@@ -17,6 +17,7 @@ import {
   LockKeyhole,
   MessagesSquare,
   Scale,
+  ShieldAlert,
   ShieldCheck,
   Siren,
   Stethoscope,
@@ -46,6 +47,7 @@ const icons = {
   dataRequests: Scale,
   messages: MessagesSquare,
   insights: BarChart3,
+  security: ShieldAlert,
 } as const;
 
 export type NavIcon = keyof typeof icons;

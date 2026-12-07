@@ -69,6 +69,10 @@ jobs:
             echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
             # Deterministic test model: no OpenAI key or network in CI (Phase 4).
             echo "AI_PROVIDER=mock"
+            # Phase 8: a fresh signing key per run (never a repository secret),
+            # and the EICAR-only test scanner (no ClamAV daemon in CI).
+            echo "APP_SIGNING_SECRET=$(openssl rand -hex 32)"
+            echo "MALWARE_SCANNER=test"
           } > .env.local
           pnpm build
 

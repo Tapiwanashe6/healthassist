@@ -19,7 +19,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------------
 -- Creating invitations
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select set_config('test.inv', public.create_staff_invitation(:hospital::uuid, 'New.Doctor@Example.test', 'Dr. New Doctor', 'doctor',
   '00000000-0000-4000-c000-000000000001')::text, true);
 select is((select email from public.staff_invitations where id = current_setting('test.inv')::uuid), 'new.doctor@example.test',
@@ -30,12 +30,12 @@ select throws_ok($$insert into public.hospital_memberships (user_id, hospital_id
 select throws_ok(format($$select public.create_staff_invitation(%L, 'x@example.test', 'X Person', 'doctor')$$, :hospital2),
   '42501', 'not_allowed_to_invite', 'an admin cannot invite into another hospital');
 
-select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.create_staff_invitation(%L, 'x@example.test', 'X Person', 'doctor')$$, :hospital),
   '42501', 'not_allowed_to_invite', 'doctors cannot invite staff');
 select is_empty('select 1 from public.staff_invitations', 'doctors cannot read invitations');
 
-select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select lives_ok(format($$select public.create_staff_invitation(%L, 'first.admin@example.test', 'First Admin', 'admin')$$, :hospital2),
   'a platform admin can invite the first admin of a pending hospital');
 select throws_ok(format($$select public.create_staff_invitation(%L, 'y@example.test', 'Y Person', 'doctor')$$, :hospital),
@@ -50,12 +50,12 @@ insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, r
   ('00000000-0000-0000-0000-000000000000', :unconf, 'authenticated', 'authenticated', 'unconfirmed@example.test', null, '{}');
 set local role authenticated;
 
-select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :alice_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is_empty('select 1 from public.get_my_invitations()', 'other users do not see the invitation');
 select throws_ok(format('select public.accept_staff_invitation(%L)', current_setting('test.inv')),
   '42501', 'invitation_not_available', 'other users cannot accept it');
 
-select set_config('request.jwt.claims', json_build_object('sub', :newdoc, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :newdoc, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq('select hospital_name from public.get_my_invitations()', array['Inzira Demo Hospital (fictional)'],
   'the invitee sees the invitation for their confirmed email');
 select lives_ok(format('select public.accept_staff_invitation(%L)', current_setting('test.inv')), 'the invitee accepts');
@@ -68,11 +68,11 @@ select throws_ok(format('select public.accept_staff_invitation(%L)', current_set
 -- ---------------------------------------------------------------------------
 -- Hospital lifecycle
 -- ---------------------------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.set_hospital_status(%L, 'active')$$, :hospital2),
   '42501', 'not_platform_admin', 'hospital admins cannot change hospital status');
 
-select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :padmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(format($$select public.set_hospital_status(%L, 'suspended')$$, :hospital2),
   '22023', 'suspension_reason_required', 'suspending a hospital needs a reason');
 select public.set_hospital_status(:hospital2::uuid, 'active');

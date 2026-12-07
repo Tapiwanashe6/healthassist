@@ -16,14 +16,14 @@ export const metadata = { title: "Data requests" };
  * Patients are shown by record number only.
  */
 export default async function DataRequestsPage() {
-  const { isPlatformAdmin } = await getAdminContext();
+  const { isPlatformAdmin, viewer } = await getAdminContext();
   if (!isPlatformAdmin) redirect("/admin");
   const supabase = await createClient();
   const t = await getTranslations("dataRequests");
   const { data, error } = await supabase
     .from("data_subject_requests")
     .select(
-      "id, kind, status, details, due_at, created_at, response, responded_at, hospital_id, patient_id",
+      "id, kind, status, details, due_at, created_at, response, responded_at, hospital_id, patient_id, refusal_proposed_by, refusal_proposed_at, refusal_proposed_response",
     )
     .in("kind", ["erasure", "objection"])
     .order("due_at");
@@ -40,7 +40,7 @@ export default async function DataRequestsPage() {
           {open.length === 0 ? (
             <EmptyState icon={Scale} title={t("empty")} />
           ) : (
-            <DataRequestList requests={open} answerable />
+            <DataRequestList requests={open} answerable viewerId={viewer.userId} />
           )}
         </SectionCard>
         <SectionCard title={t("answeredTitle")} icon={Scale}>

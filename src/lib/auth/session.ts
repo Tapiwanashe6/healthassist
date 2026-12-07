@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { mfaGate, type MfaStatus } from "./mfa";
 import { homePathFor, rolesSchema, workspacesFor, type Roles, type Workspace } from "./roles";
 
 export type PendingPolicy = {
@@ -23,6 +24,8 @@ export type Viewer = {
   workspaces: Workspace[];
   /** Current terms/privacy versions the user has not accepted. */
   pendingPolicies: PendingPolicy[];
+  /** D51: two-step sign-in state, from the verified token and the database. */
+  mfa: MfaStatus;
 };
 
 /**
@@ -39,18 +42,24 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!claims?.sub) return null;
   const userId = claims.sub;
 
-  const [{ data: profile, error: profileError }, { data: rolesData, error: rolesError }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("full_name, preferred_locale, jurisdiction_code")
-        .eq("id", userId)
-        .single(),
-      supabase.rpc("get_my_roles"),
-    ]);
+  const [
+    { data: profile, error: profileError },
+    { data: rolesData, error: rolesError },
+    { data: mfaRows, error: mfaError },
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, preferred_locale, jurisdiction_code")
+      .eq("id", userId)
+      .single(),
+    supabase.rpc("get_my_roles"),
+    supabase.rpc("get_my_mfa_status"),
+  ]);
 
   if (profileError || !profile) throw new Error("Could not load profile");
   if (rolesError) throw new Error("Could not load roles");
+  if (mfaError || !mfaRows?.[0]) throw new Error("Could not load sign-in status");
+  const m = mfaRows[0];
   const roles = rolesSchema.parse(rolesData);
 
   return {
@@ -61,6 +70,13 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     jurisdictionCode: profile.jurisdiction_code,
     roles,
     workspaces: workspacesFor(roles),
+    mfa: {
+      required: m.required,
+      enrolled: m.enrolled,
+      // The database read the same verified token (auth.jwt()), so this agrees with RLS.
+      strong: m.strong,
+      recoveryCodesLeft: m.recovery_codes_left,
+    },
     pendingPolicies: await loadPendingPolicies(
       supabase,
       userId,
@@ -133,6 +149,7 @@ export async function requireViewer(): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) redirect("/login");
   if (viewer.pendingPolicies.length > 0) redirect("/onboarding");
+  if (mfaGate(viewer.mfa)) redirect("/mfa");
   return viewer;
 }
 
@@ -145,3 +162,5 @@ export async function requireWorkspace(workspace: Workspace): Promise<Viewer> {
   if (!viewer.workspaces.includes(workspace)) redirect(homePathFor(viewer.roles));
   return viewer;
 }
+
+export { mfaGate, type MfaStatus };

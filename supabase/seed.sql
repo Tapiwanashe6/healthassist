@@ -54,6 +54,8 @@ insert into seed_users values
   ('00000000-0000-4000-a000-000000000001', 'platform.admin@example.test', 'Grace Platform-Admin'),
   ('00000000-0000-4000-a000-000000000002', 'hospital.admin@inzira.example.test', 'Eric Hospital-Admin'),
   ('00000000-0000-4000-a000-000000000003', 'licence.officer@example.test', 'Claudine Licence-Officer'),
+  -- Phase 8 (D55): a second platform administrator for dual control.
+  ('00000000-0000-4000-a000-000000000004', 'platform.admin2@example.test', 'Moses Platform-Admin'),
   ('00000000-0000-4000-a000-000000000011', 'dr.keza@inzira.example.test', 'Dr. Amina Keza'),
   ('00000000-0000-4000-a000-000000000012', 'dr.mugisha@inzira.example.test', 'Dr. Jean-Paul Mugisha'),
   ('00000000-0000-4000-a000-000000000021', 'patient.alice@example.test', 'Alice Uwimana'),
@@ -84,7 +86,19 @@ select gen_random_uuid(), u.id, u.id::text,
 from seed_users u;
 
 update public.profiles set is_platform_admin = true
-where id = '00000000-0000-4000-a000-000000000001';
+where id in ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000004');
+
+-- Phase 8 (D51): staff accounts have an authenticator (TOTP) factor with a
+-- shared DEVELOPMENT-ONLY secret, like the shared password above. The e2e
+-- helpers compute codes from it. Dr. Mugisha has none, to show enrolment.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+select gen_random_uuid(), u.id, 'Authenticator (seed)', 'totp', 'verified', now(), now(),
+       'HEALTHASSISTDEVTOTPSEEDONLY23456'
+from seed_users u
+where u.id in ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000002',
+               '00000000-0000-4000-a000-000000000003', '00000000-0000-4000-a000-000000000004',
+               '00000000-0000-4000-a000-000000000011', '00000000-0000-4000-a000-000000000013',
+               '00000000-0000-4000-a000-000000000014');
 
 -- Seeded users have accepted the current terms and privacy notice.
 insert into public.policy_acceptances (user_id, policy_id, action)
