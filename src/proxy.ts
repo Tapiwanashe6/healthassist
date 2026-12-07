@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
-import { getAppSigningSecret } from "@/lib/env.server";
+import { getAppSigningSecret, getAppSigningSecrets } from "@/lib/env.server";
 import { buildCsp, newNonce } from "@/lib/security/csp";
+import { withAnySecret } from "@/lib/security/rotation";
 import {
   DEFAULT_IDLE_MINUTES,
   IDLE_COOKIE,
@@ -61,7 +62,11 @@ export async function proxy(request: NextRequest) {
   if (userId) {
     const secret = getAppSigningSecret();
     const now = Date.now();
-    const activity = await decodeActivity(secret, request.cookies.get(IDLE_COOKIE)?.value, userId);
+    const cookie = request.cookies.get(IDLE_COOKIE)?.value;
+    // D67: a cookie signed with the previous secret still counts during a rotation.
+    const activity = await withAnySecret(getAppSigningSecrets(), (s) =>
+      decodeActivity(s, cookie, userId),
+    );
     if (activity && hasLapsed(activity, now)) {
       await supabase.rpc("close_my_chart_sessions");
       await supabase.auth.signOut({ scope: "local" });

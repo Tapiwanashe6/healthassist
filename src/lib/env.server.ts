@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { secretsFor } from "@/lib/security/rotation";
 
 /**
  * Server-only secrets. Read lazily so pages that never need them still build
@@ -23,6 +24,15 @@ export function getAppSigningSecret(): string {
     .string()
     .min(32, "APP_SIGNING_SECRET is not configured (openssl rand -hex 32)")
     .parse(process.env.APP_SIGNING_SECRET);
+}
+
+/**
+ * D67: every APP_SIGNING_SECRET value that may verify a signature: the
+ * current one first, then the previous one during a stated overlap.
+ * Always sign with getAppSigningSecret().
+ */
+export function getAppSigningSecrets(): string[] {
+  return [getAppSigningSecret(), ...secretsFor(process.env, "APP_SIGNING_SECRET").slice(1)];
 }
 
 /** D53: which malware scanner checks uploads. Unset = uploads are refused. */
@@ -52,6 +62,11 @@ export function getScannerConfig():
 export function getDeliveryWorkerSecret(): string | null {
   const v = process.env.DELIVERY_WORKER_SECRET;
   return v && v.length >= 32 ? v : null;
+}
+
+/** D67: the worker secret and, during a rotation, the previous one. */
+export function getDeliveryWorkerSecrets(): string[] {
+  return secretsFor(process.env, "DELIVERY_WORKER_SECRET");
 }
 
 export type EmailConfig = {
@@ -103,4 +118,13 @@ export function getSmsConfig(): SmsConfig | null {
     return { kind, username, apiKey, senderId: process.env.AT_SENDER_ID || undefined };
   }
   return null;
+}
+
+/**
+ * D68: where audit anchors and the weekly report go. Unset = the platform
+ * administrators' addresses.
+ */
+export function getDpoEmail(): string | null {
+  const v = process.env.DPO_EMAIL?.trim();
+  return v && z.email().safeParse(v).success ? v : null;
 }

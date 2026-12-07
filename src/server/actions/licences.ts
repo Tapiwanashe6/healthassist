@@ -62,7 +62,7 @@ export async function submitLicence(
   return { ok: true, licenceId: data };
 }
 
-/** Records the uploaded document's path (RLS + trigger: submitter, once, before review). */
+/** Records the uploaded document's path (database: submitter, once, before review). */
 export async function attachLicenceDocument(
   doctorId: string,
   licenceId: string,
@@ -77,13 +77,11 @@ export async function attachLicenceDocument(
   }
   await requireSubmitter(doctorId);
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("doctor_licences")
-    .update({ document_path: path })
-    .eq("id", licenceId)
-    .eq("doctor_id", doctorId)
-    .select("id");
+  const { error } = await supabase.rpc("attach_licence_document", {
+    p_licence_id: licenceId,
+    p_path: path,
+  });
   revalidatePath("/doctor", "layout");
   revalidatePath("/admin", "layout");
-  return { ok: !error && Boolean(data?.length) };
+  return { ok: !error };
 }

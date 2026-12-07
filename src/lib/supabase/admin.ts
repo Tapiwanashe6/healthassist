@@ -40,6 +40,10 @@ import type { Database, Json } from "@/types/database";
  *    with private.system_can_view (the hospital's own records plus consented
  *    ones, never emergency access), and audit each call.
  *
+ * 6. Phase 11 operations (D68–D70): sending audit anchors and the weekly
+ *    report (counts and hashes only); per-address limits on public endpoints
+ *    (keyed hashes); the deployment status for the health check.
+ *
  * Apart from (5), which reads only what that rule allows, nothing here reads
  * patient data or bypasses RLS for reading.
  */
@@ -376,4 +380,51 @@ export async function fhirDocumentFile(
   const file = await admin.storage.from("patient-documents").download(row.storage_path);
   if (file.error || !file.data) return null;
   return { bytes: await file.data.arrayBuffer(), mimeType: row.mime_type };
+}
+
+// -----------------------------------------------------------------------------
+// Phase 11 (D68–D70): operator reports, public rate limits, deployment status
+// -----------------------------------------------------------------------------
+export type ClaimedReport = {
+  id: string;
+  kind: "audit_anchor" | "weekly";
+  body: Record<string, unknown>;
+  admin_emails: string[];
+};
+
+export async function claimOperatorReports(limit: number): Promise<ClaimedReport[]> {
+  const { data, error } = await adminClient().rpc("claim_operator_reports", { p_limit: limit });
+  if (error) throw new Error("Could not claim reports");
+  return (data ?? []) as ClaimedReport[];
+}
+
+export async function completeOperatorReport(id: string, sent: boolean) {
+  const { error } = await adminClient().rpc("complete_operator_report", {
+    p_id: id,
+    p_sent: sent,
+  });
+  if (error) throw new Error("Could not complete a report");
+}
+
+export type PublicBucket = "fhir_token_ip" | "unsubscribe_ip" | "worker_refused_ip";
+
+/** False when the address is over its limit. Fails open if the limiter errors. */
+export async function takePublicRateLimit(bucket: PublicBucket, ipHash: string): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("take_public_rate_limit", {
+    p_bucket: bucket,
+    p_ip_hash: ipHash,
+  });
+  return error ? true : data !== false;
+}
+
+export async function deploymentStatus(): Promise<{
+  schemaVersion: string | null;
+  seedAccountsPresent: boolean;
+} | null> {
+  const { data, error } = await adminClient().rpc("deployment_status");
+  if (error || !data?.[0]) return null;
+  return {
+    schemaVersion: data[0].schema_version ?? null,
+    seedAccountsPresent: data[0].seed_accounts_present === true,
+  };
 }

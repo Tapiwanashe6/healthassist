@@ -1742,7 +1742,7 @@
     "chainIntact": "Verified: all {count} entries are intact and in order.",
     "chainBroken": "The audit log has been altered at entry {seq}. Treat this as a security incident.",
     "chainUnavailable": "The check could not run.",
-    "chainHint": "Each entry is linked to the one before by a hash, so changing or removing an entry is detected here.",
+    "chainHint": "Each entry is linked to the one before by a hash, so changing or removing an entry is detected here. Every day the latest hash is also emailed outside HealthAssist, so even a rebuilt chain is detected.",
     "deliveriesTitle": "Email and text messages (7 days)",
     "deliveriesNone": "Nothing sent in the last 7 days.",
     "deliveriesChannel": "Channel",
@@ -1759,7 +1759,12 @@
       "failed": "Not delivered",
       "skipped": "Not sent"
     },
-    "deliveriesHint": "Totals only. Messages carry no health details; failures are retried, and repeated bounces pause that person's channel."
+    "deliveriesHint": "Totals only. Messages carry no health details; failures are retried, and repeated bounces pause that person's channel.",
+    "anchorsOk": "{count, plural, =0 {No daily anchors have been sent yet.} one {The # anchor sent outside HealthAssist still matches.} other {All # anchors sent outside HealthAssist still match.}}",
+    "anchorMismatch": "Entry {seq} no longer matches the anchor emailed outside HealthAssist: the log was rebuilt. Treat this as a security incident.",
+    "sendReportNow": "Send the weekly report now",
+    "sendReportHint": "Anchors the audit log and emails the weekly report (counts only) to the data protection officer, or to platform administrators if none is set. It is also sent automatically every Monday, and the anchor every day.",
+    "reportQueued": "Queued. The email goes out within a minute."
   },
   "outbound": {
     "subject": "HealthAssist: {summary}",

@@ -3977,6 +3977,7 @@ export type Database = {
     };
     Functions: {
       accept_ai_processing: { Args: Record<PropertyKey, never>; Returns: string };
+      accept_policies: { Args: { p_policy_ids: string[] }; Returns: undefined };
       accept_staff_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
       acknowledge_security_alert: {
         Args: { p_alert_id: string; p_note?: string };
@@ -4100,6 +4101,14 @@ export type Database = {
         Returns: number;
       };
       approve_fhir_client: { Args: { p_client_id: string }; Returns: undefined };
+      assign_doctor: {
+        Args: { p_doctor_id: string; p_hospital_id: string; p_patient_id: string };
+        Returns: string;
+      };
+      attach_licence_document: {
+        Args: { p_licence_id: string; p_path: string };
+        Returns: undefined;
+      };
       begin_phone_verification: { Args: { p_phone: string; p_user_id: string }; Returns: string };
       book_appointment: {
         Args: {
@@ -4151,6 +4160,15 @@ export type Database = {
           user_id: string;
         }[];
       };
+      claim_operator_reports: {
+        Args: { p_limit?: number };
+        Returns: {
+          admin_emails: string[];
+          body: Json;
+          id: string;
+          kind: string;
+        }[];
+      };
       claim_patient_record: { Args: { p_code: string; p_date_of_birth: string }; Returns: Json };
       close_conversation: {
         Args: { p_conversation_id: string; p_note?: string };
@@ -4162,6 +4180,7 @@ export type Database = {
         Args: { p_error?: string; p_id: string; p_outcome: string };
         Returns: Database["public"]["Enums"]["delivery_status"];
       };
+      complete_operator_report: { Args: { p_id: string; p_sent: boolean }; Returns: undefined };
       configure_delivery_worker: { Args: { p_secret: string; p_url: string }; Returns: undefined };
       confirm_data_request_refusal: { Args: { p_request_id: string }; Returns: undefined };
       confirm_my_phone: { Args: { p_code: string }; Returns: boolean };
@@ -4179,7 +4198,19 @@ export type Database = {
         };
         Returns: string;
       };
+      create_department: { Args: { p_hospital_id: string; p_name: string }; Returns: string };
+      create_hospital: { Args: { p_name: string; p_slug: string }; Returns: string };
       create_mfa_recovery_codes: { Args: Record<PropertyKey, never>; Returns: string[] };
+      create_my_patient_profile: {
+        Args: {
+          p_date_of_birth: string;
+          p_emergency_contact_name?: string;
+          p_emergency_contact_phone?: string;
+          p_emergency_contact_relationship?: string;
+          p_sex_at_birth: Database["public"]["Enums"]["sex_at_birth"];
+        };
+        Returns: string;
+      };
       create_staff_invitation: {
         Args: {
           p_department_id?: string;
@@ -4190,7 +4221,15 @@ export type Database = {
         };
         Returns: string;
       };
+      deployment_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          schema_version: string;
+          seed_accounts_present: boolean;
+        }[];
+      };
       discard_encounter_draft: { Args: { p_encounter_id: string }; Returns: undefined };
+      end_care_assignment: { Args: { p_assignment_id: string }; Returns: undefined };
       end_doctor_schedule: { Args: { p_schedule_id: string }; Returns: undefined };
       fhir_client_for_auth: {
         Args: { p_client_id: string };
@@ -4716,6 +4755,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_my_doctor_profile: { Args: { p_specialty: string }; Returns: undefined };
       save_report_edit: {
         Args: { p_content: Json; p_pre_consultation_id: string };
         Returns: number;
@@ -4735,6 +4775,7 @@ export type Database = {
         Args: { p_body: string; p_conversation_id: string; p_red_flag?: string };
         Returns: string;
       };
+      send_operator_reports_now: { Args: Record<PropertyKey, never>; Returns: undefined };
       set_encounter_body_marks: {
         Args: { p_encounter_id: string; p_marks: Json };
         Returns: number;
@@ -4747,6 +4788,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_my_locale: { Args: { p_locale: string }; Returns: undefined };
       set_notification_preference: {
         Args: {
           p_category: Database["public"]["Enums"]["notification_category"];
@@ -4805,6 +4847,7 @@ export type Database = {
         };
         Returns: string;
       };
+      take_public_rate_limit: { Args: { p_bucket: string; p_ip_hash: string }; Returns: boolean };
       unsubscribe_notification: {
         Args: {
           p_category: Database["public"]["Enums"]["notification_category"];
@@ -4820,9 +4863,38 @@ export type Database = {
         };
         Returns: undefined;
       };
+      update_department: {
+        Args: { p_active: boolean; p_department_id: string; p_name: string };
+        Returns: undefined;
+      };
+      update_doctor_membership: {
+        Args: {
+          p_department_id?: string;
+          p_hospital_id: string;
+          p_set_department?: boolean;
+          p_status?: Database["public"]["Enums"]["membership_status"];
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      update_unlinked_patient: {
+        Args: {
+          p_date_of_birth: string;
+          p_emergency_contact_name?: string;
+          p_emergency_contact_phone?: string;
+          p_emergency_contact_relationship?: string;
+          p_full_name: string;
+          p_patient_id: string;
+          p_phone?: string;
+          p_sex_at_birth: Database["public"]["Enums"]["sex_at_birth"];
+        };
+        Returns: undefined;
+      };
       verify_audit_chain: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          anchors_checked: number;
+          first_anchor_mismatch: number;
           first_broken_seq: number;
           last_seq: number;
           rows_checked: number;

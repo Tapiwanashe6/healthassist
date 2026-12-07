@@ -123,20 +123,15 @@ export async function updateMembership(
     });
   if (!parsed.success) return { error: "errors.invalid_input" };
 
-  const patch: { status?: "active" | "suspended"; department_id?: string | null } = {};
-  if (parsed.data.status) patch.status = parsed.data.status;
-  if (parsed.data.departmentId !== undefined) patch.department_id = parsed.data.departmentId;
-
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("hospital_memberships")
-    .update(patch)
-    .eq("hospital_id", hospital.id)
-    .eq("user_id", parsed.data.userId)
-    .eq("role", "doctor")
-    .select("id");
+  const { error } = await supabase.rpc("update_doctor_membership", {
+    p_hospital_id: hospital.id,
+    p_user_id: parsed.data.userId,
+    p_status: parsed.data.status,
+    p_set_department: parsed.data.departmentId !== undefined,
+    p_department_id: parsed.data.departmentId ?? undefined,
+  });
   if (error) return { error: errorKey(error) };
-  if (!data?.length) return { error: "errors.forbidden" };
   revalidatePath("/admin", "layout");
   return { success: "admin.membershipUpdated" };
 }
@@ -152,9 +147,10 @@ export async function createDepartment(
   const name = z.string().trim().min(2).max(120).safeParse(field(formData, "name"));
   if (!name.success) return { error: "errors.invalid_input" };
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("departments")
-    .insert({ hospital_id: hospital.id, name: name.data });
+  const { error } = await supabase.rpc("create_department", {
+    p_hospital_id: hospital.id,
+    p_name: name.data,
+  });
   if (error) return { error: errorKey(error) };
   revalidatePath("/admin", "layout");
   return { success: "admin.departmentCreated" };
@@ -164,7 +160,7 @@ export async function updateDepartment(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { hospital } = await requireAdminHospital();
+  await requireAdminHospital();
   const parsed = z
     .object({
       departmentId: id,
@@ -178,14 +174,12 @@ export async function updateDepartment(
     });
   if (!parsed.success) return { error: "errors.invalid_input" };
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("departments")
-    .update({ name: parsed.data.name, active: parsed.data.active === "true" })
-    .eq("id", parsed.data.departmentId)
-    .eq("hospital_id", hospital.id)
-    .select("id");
+  const { error } = await supabase.rpc("update_department", {
+    p_department_id: parsed.data.departmentId,
+    p_name: parsed.data.name,
+    p_active: parsed.data.active === "true",
+  });
   if (error) return { error: errorKey(error) };
-  if (!data?.length) return { error: "errors.forbidden" };
   revalidatePath("/admin", "layout");
   return { success: "admin.departmentUpdated" };
 }
@@ -301,23 +295,19 @@ export async function updatePatientDetails(
   if (!parsed.success) return { error: "errors.invalid_input" };
   const d = parsed.data;
 
-  // RLS only allows this while no account is linked to the record.
+  // Only while no account is linked to the record (checked in the database).
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("patient_profiles")
-    .update({
-      full_name: d.fullName,
-      date_of_birth: d.dateOfBirth,
-      sex_at_birth: d.sexAtBirth,
-      phone: d.phone ?? null,
-      emergency_contact_name: d.ecName ?? null,
-      emergency_contact_phone: d.ecPhone ?? null,
-      emergency_contact_relationship: d.ecRelationship ?? null,
-    })
-    .eq("id", d.patientId)
-    .select("id");
+  const { error } = await supabase.rpc("update_unlinked_patient", {
+    p_patient_id: d.patientId,
+    p_full_name: d.fullName,
+    p_date_of_birth: d.dateOfBirth,
+    p_sex_at_birth: d.sexAtBirth,
+    p_phone: d.phone ?? undefined,
+    p_emergency_contact_name: d.ecName ?? undefined,
+    p_emergency_contact_phone: d.ecPhone ?? undefined,
+    p_emergency_contact_relationship: d.ecRelationship ?? undefined,
+  });
   if (error) return { error: errorKey(error) };
-  if (!data?.length) return { error: "errors.patient_owns_details" };
   revalidatePath(`/admin/patients/${d.patientId}`);
   return { success: "admin.patientUpdated" };
 }
@@ -339,17 +329,16 @@ export async function issueLinkCode(_prev: ActionState, formData: FormData): Pro
 }
 
 export async function assignDoctor(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { viewer, hospital } = await requireAdminHospital();
+  const { hospital } = await requireAdminHospital();
   const parsed = z
     .object({ patientId: id, doctorId: id })
     .safeParse({ patientId: field(formData, "patientId"), doctorId: field(formData, "doctorId") });
   if (!parsed.success) return { error: "errors.invalid_input" };
   const supabase = await createClient();
-  const { error } = await supabase.from("care_assignments").insert({
-    patient_id: parsed.data.patientId,
-    doctor_id: parsed.data.doctorId,
-    hospital_id: hospital.id,
-    assigned_by: viewer.userId,
+  const { error } = await supabase.rpc("assign_doctor", {
+    p_hospital_id: hospital.id,
+    p_patient_id: parsed.data.patientId,
+    p_doctor_id: parsed.data.doctorId,
   });
   if (error) return { error: errorKey(error) };
   revalidatePath(`/admin/patients/${parsed.data.patientId}`);
@@ -360,22 +349,17 @@ export async function endCareAssignment(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { hospital } = await requireAdminHospital();
+  await requireAdminHospital();
   const parsed = z.object({ assignmentId: id, patientId: id }).safeParse({
     assignmentId: field(formData, "assignmentId"),
     patientId: field(formData, "patientId"),
   });
   if (!parsed.success) return { error: "errors.invalid_input" };
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("care_assignments")
-    .update({ ends_at: new Date().toISOString() })
-    .eq("id", parsed.data.assignmentId)
-    .eq("hospital_id", hospital.id)
-    .is("ends_at", null)
-    .select("id");
+  const { error } = await supabase.rpc("end_care_assignment", {
+    p_assignment_id: parsed.data.assignmentId,
+  });
   if (error) return { error: errorKey(error) };
-  if (!data?.length) return { error: "errors.forbidden" };
   revalidatePath(`/admin/patients/${parsed.data.patientId}`);
   return { success: "admin.careEnded" };
 }

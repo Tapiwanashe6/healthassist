@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
-import { getAppSigningSecret } from "@/lib/env.server";
+import { getAppSigningSecrets } from "@/lib/env.server";
+import { withAnySecret } from "@/lib/security/rotation";
 import { verifyUnsubscribe } from "@/lib/security/unsubscribe";
 import { AuthCard } from "../auth-card";
 
@@ -31,9 +32,8 @@ export default async function UnsubscribePage({ searchParams }: PageProps<"/unsu
       </AuthCard>
     );
   }
-  const u = await verifyUnsubscribe(
-    getAppSigningSecret(),
-    typeof token === "string" ? token : null,
+  const u = await withAnySecret(getAppSigningSecrets(), (s) =>
+    verifyUnsubscribe(s, typeof token === "string" ? token : null),
   );
   if (!u) {
     return (

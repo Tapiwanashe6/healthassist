@@ -16,7 +16,7 @@ export async function saveDoctorProfile(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await requireWorkspace("doctor");
+  await requireWorkspace("doctor");
   const specialty = z
     .string()
     .trim()
@@ -25,20 +25,7 @@ export async function saveDoctorProfile(
   if (!specialty.success) return { error: "errors.invalid_input" };
 
   const supabase = await createClient();
-  // Not an upsert: ON CONFLICT DO UPDATE would also set user_id, which doctors
-  // are (deliberately) not granted UPDATE on.
-  const { data: existing } = await supabase
-    .from("doctor_profiles")
-    .select("user_id")
-    .eq("user_id", viewer.userId)
-    .maybeSingle();
-  const value = specialty.data || null;
-  const { error } = existing
-    ? await supabase
-        .from("doctor_profiles")
-        .update({ specialty: value })
-        .eq("user_id", viewer.userId)
-    : await supabase.from("doctor_profiles").insert({ user_id: viewer.userId, specialty: value });
+  const { error } = await supabase.rpc("save_my_doctor_profile", { p_specialty: specialty.data });
   if (error) return { error: errorKey(error) };
   revalidatePath("/doctor", "layout");
   return { success: "doctor.profileSaved" };

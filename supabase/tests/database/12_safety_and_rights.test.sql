@@ -35,7 +35,7 @@ select is_empty('select * from private.security_posture_problems()',
 create table public.posture_probe (id int);
 grant insert on public.posture_probe to authenticated;
 select set_eq($$select problem from private.security_posture_problems() where object like '%posture_probe%'$$,
-  array['rls_disabled', 'table_write_grant', 'column_write_not_allowed'],
+  array['rls_disabled', 'table_write_grant', 'column_write_grant'],
   'the posture check catches a table without RLS and a client write grant');
 drop table public.posture_probe;
 

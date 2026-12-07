@@ -80,6 +80,10 @@ jobs:
             echo "SMTP_PORT=54325"
             echo "EMAIL_FROM=HealthAssist <no-reply@healthassist.example>"
             echo "SMS_PROVIDER=test"
+            # Phase 11 (D69): a test deployment, so the production startup checks
+            # (https, ClamAV, real providers) do not apply.
+            echo "DEPLOYMENT_ENV=test"
+            echo "DPO_EMAIL=dpo@healthassist.example"
           } > .env.local
           pnpm build
 

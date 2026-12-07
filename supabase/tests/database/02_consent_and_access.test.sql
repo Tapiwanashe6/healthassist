@@ -116,7 +116,7 @@ select ok(not public.can_view_patient_record(:samuel::uuid, null, 'diagnosis', n
 
 -- Suspending the doctor's membership ends access.
 select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
-update public.hospital_memberships set status = 'suspended' where user_id = :keza and role = 'doctor';
+select public.update_doctor_membership(:hospital, :keza, 'suspended');
 select set_config('request.jwt.claims', json_build_object('sub', :keza, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select ok(not public.can_view_patient_record(:samuel::uuid, null, 'pre_consultation_report', :report_a::uuid),
   'a suspended doctor loses access immediately');

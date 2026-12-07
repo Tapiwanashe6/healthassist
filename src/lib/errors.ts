@@ -30,6 +30,7 @@ const KNOWN = new Set([
   "invalid_link_code",
   "too_many_attempts",
   "already_has_record",
+  "patient_owns_details",
   "not_a_patient",
   "invalid_or_outdated_policy",
   "grantee_hospital_not_active",

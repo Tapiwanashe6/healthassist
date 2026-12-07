@@ -22,13 +22,9 @@ export async function acceptPolicies(_prev: ActionState, formData: FormData): Pr
   if (!pending.every((p) => accepted.has(p.id))) return { error: "mustAcceptAll" };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("policy_acceptances").insert(
-    pending.map((p) => ({
-      user_id: viewer.userId,
-      policy_id: p.id,
-      action: "accepted" as const,
-    })),
-  );
+  const { error } = await supabase.rpc("accept_policies", {
+    p_policy_ids: pending.map((p) => p.id),
+  });
   if (error) return { error: "errors.generic" };
   redirect("/onboarding");
 }
@@ -78,16 +74,12 @@ export async function createPatientProfile(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("patient_profiles").insert({
-    user_id: viewer.userId,
-    created_by: viewer.userId,
-    full_name: viewer.fullName,
-    jurisdiction_code: viewer.jurisdictionCode,
-    date_of_birth: parsed.data.dateOfBirth,
-    sex_at_birth: parsed.data.sexAtBirth,
-    emergency_contact_name: parsed.data.emergencyContactName,
-    emergency_contact_phone: parsed.data.emergencyContactPhone,
-    emergency_contact_relationship: parsed.data.emergencyContactRelationship,
+  const { error } = await supabase.rpc("create_my_patient_profile", {
+    p_date_of_birth: parsed.data.dateOfBirth,
+    p_sex_at_birth: parsed.data.sexAtBirth,
+    p_emergency_contact_name: parsed.data.emergencyContactName ?? undefined,
+    p_emergency_contact_phone: parsed.data.emergencyContactPhone ?? undefined,
+    p_emergency_contact_relationship: parsed.data.emergencyContactRelationship ?? undefined,
   });
   if (error) return { error: "errors.generic" };
   redirect("/patient");

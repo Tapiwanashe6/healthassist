@@ -14,7 +14,7 @@ export async function changeLocale(locale: string) {
   const viewer = await getViewer();
   if (viewer) {
     const supabase = await createClient();
-    await supabase.from("profiles").update({ preferred_locale: locale }).eq("id", viewer.userId);
+    await supabase.rpc("set_my_locale", { p_locale: locale });
   }
   revalidatePath("/", "layout");
 }

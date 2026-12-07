@@ -36,9 +36,10 @@ export async function createHospital(_prev: ActionState, formData: FormData): Pr
   if (!parsed.success) return { error: "errors.invalid_input" };
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("hospitals")
-    .insert({ name: parsed.data.name, slug: parsed.data.slug, jurisdiction_code: "RW" });
+  const { error } = await supabase.rpc("create_hospital", {
+    p_name: parsed.data.name,
+    p_slug: parsed.data.slug,
+  });
   if (error) return { error: errorKey(error) };
   revalidatePath("/admin/hospitals");
   return { success: "platform.hospitalCreated" };

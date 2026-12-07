@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { clientIpHash } from "@/lib/security/client-ip";
+import { takePublicRateLimit } from "@/lib/supabase/admin";
 import { ACCESS_TOKEN_SECONDS, TokenError, exchangeClientAssertion } from "@/server/fhir/auth";
 
 /**
@@ -8,6 +10,13 @@ import { ACCESS_TOKEN_SECONDS, TokenError, exchangeClientAssertion } from "@/ser
 const noStore = { "Cache-Control": "no-store", Pragma: "no-cache" };
 
 export async function POST(request: NextRequest) {
+  // D70: per-address limit before any work (120 a minute).
+  if (!(await takePublicRateLimit("fhir_token_ip", await clientIpHash(request.headers)))) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { ...noStore, "Retry-After": "60" } },
+    );
+  }
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400, headers: noStore });
   }

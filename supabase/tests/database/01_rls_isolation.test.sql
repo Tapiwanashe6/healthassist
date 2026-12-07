@@ -48,9 +48,8 @@ select throws_ok(format($$insert into public.sharing_consents (patient_id, grant
                          select %L, %L, 'full_history', id, 'patient_portal', %L from public.consent_policies limit 1$$,
                          :alice, :hospital, :alice_user),
   '42501', null, 'a patient cannot insert consents directly (must use the function)');
-select throws_ok(format($$insert into public.patient_profiles (user_id, full_name, created_by) values (%L, 'Second', %L)$$,
-                         :alice_user, :alice_user),
-  '23505', null, 'a patient cannot create a second patient profile');
+select throws_ok($$select public.create_my_patient_profile('1990-01-01', 'female')$$,
+  '23505', 'already_has_record', 'a patient cannot create a second patient profile');
 select is_empty('select 1 from public.audit_logs', 'a patient cannot read the audit log');
 
 -- ---------------------------------------------------------------------------
@@ -75,8 +74,8 @@ select results_eq('select count(*)::int from public.patient_profiles', array[4],
   'hospital admin sees only patients registered at their hospital (not Diane)');
 select ok(not public.can_view_patient_record(:alice::uuid, :hospital::uuid, 'encounter', null),
   'hospital admin has no clinical read access');
-select is_empty(format($$update public.hospital_memberships set status = 'suspended' where user_id = %L returning 1$$, :hadmin),
-  'hospital admin cannot change their own membership');
+select throws_ok(format($$select public.update_doctor_membership(%L, %L, 'suspended')$$, :hospital, :hadmin),
+  '42501', 'not_hospital_admin', 'hospital admin cannot change their own membership');
 select isnt_empty('select 1 from public.audit_logs', 'hospital admin can read their hospital''s audit log');
 
 -- ---------------------------------------------------------------------------

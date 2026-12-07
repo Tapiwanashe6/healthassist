@@ -433,6 +433,43 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 - `Binary` returns the stored file, not a FHIR Binary resource.
 - See SECURITY_REVIEW.md §3d.
 
+## Phase 11 · Production readiness — complete (2026-12-07); D66–D70 approved
+
+### Built
+
+| Area       | What exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database   | Migration `20261215100000`: twelve write functions replace the last 17 client write policies (D66); INSERT and UPDATE revoked from client roles on every table and column; the posture check allows no exceptions. `private.audit_anchors`, `private.operator_reports`, `create_audit_anchor`, `create_weekly_report`, `claim_operator_reports` and `complete_operator_report` (service role), `send_operator_reports_now`, `verify_audit_chain` with anchors, two cron jobs (D68). `take_public_rate_limit` (D70), `deployment_status` (D69). |
+| Server     | Server Actions call the new functions; no direct table writes remain in `src`. Secret rotation with an end date (`src/lib/security/rotation.ts`) for the idle cookie, unsubscribe links, FHIR tokens (with `kid`) and the worker (D67). Operator reports sent by the delivery worker. Per-address limits on the token, unsubscribe and refused worker calls.                                                                                                                                                                                   |
+| Deployment | `DEPLOYMENT_ENV` startup guard (`src/instrumentation.ts`), `GET /api/health`, `pnpm db:backup` and `pnpm db:restore-check`, [OPERATIONS.md](OPERATIONS.md) runbook (D69).                                                                                                                                                                                                                                                                                                                                                                      |
+| Admin UI   | Security: anchor status in the audit chain check, and "Send the weekly report now".                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Config     | New settings: `DEPLOYMENT_ENV`, `DPO_EMAIL`, optional `APP_SIGNING_SECRET_PREVIOUS[_UNTIL]` and `DELIVERY_WORKER_SECRET_PREVIOUS[_UNTIL]`. CI sets `DEPLOYMENT_ENV=test` and a fictional DPO address.                                                                                                                                                                                                                                                                                                                                          |
+
+### Verified
+
+| Suite                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pgTAP: 62 new (file `17_readiness`), 898 in all. No write policies or client write grants; a probe write policy is caught; direct writes refused; each new function's checks and audit; anchors, their dedupe and a tampered anchor; weekly report keys; report delivery service-role only; the send-now limit; public rate limits; `deployment_status`; cron jobs. Earlier files moved to the new functions. |
+| Vitest: rotation windows, a FHIR token across a rotation, deployment checks, `SCHEMA_VERSION` matches the newest migration, report rendering (counts only). 158 in all.                                                                                                                                                                                                                                       |
+| Playwright: health check; departments, a doctor's department and a care team through the new functions; hospital registration; the saved language; the weekly report and anchor reach the DPO mailbox without names, emails or record numbers, and Security shows the anchors match. 63 in all, passing on two consecutive runs.                                                                              |
+| Backup of the local database restored into a scratch database: 300 audit entries intact, posture problems 0.                                                                                                                                                                                                                                                                                                  |
+| Prettier, ESLint, TypeScript, DB lint, production build, `pnpm audit`                                                                                                                                                                                                                                                                                                                                         |
+
+### Exit criteria (ARCHITECTURE §12.12)
+
+- [x] (a) Database tests for every Phase 11 rule and the posture
+- [x] (b) Unit tests for rotation, deployment checks and reports
+- [x] (c) End-to-end through the new functions and the DPO mailbox
+- [x] (d) A backup restored and checked
+- [ ] CI on GitHub passes for `phase-11-readiness`
+
+### Known limitations and things to review
+
+- The runbook has not been rehearsed in a production-like environment; the breach-notification timeline and backup retention need counsel (SECURITY_REVIEW O13).
+- Per-address limits trust the first `x-forwarded-for` entry; the hosting proxy must set it.
+- Edge rate limiting, ClamAV and the email and SMS providers still need production setup.
+- See SECURITY_REVIEW.md §3e.
+
 ## Next
 
 1. ~~Approve D18–D22~~ — approved; D23 added.
@@ -446,7 +483,8 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 9. ~~Phase 8 (hardening)~~ — built on `phase-8-hardening`; D51–D55 approved 2026-12-06.
 10. ~~Phase 9 (email & SMS notifications)~~ — built on `phase-9-notifications`; D56–D60 approved 2026-12-07.
 11. ~~Phase 10 (FHIR read API)~~ — built on `phase-10-fhir`; D61–D65 approved 2026-12-07.
-12. Next: the remaining open items in SECURITY_REVIEW.md §4 before any real data (legal review, penetration test, manual accessibility review, pharmacist and Kinyarwanda review, operations runbook, ClamAV and the email and SMS providers in production).
+12. ~~Phase 11 (production readiness)~~ — built on `phase-11-readiness`; D66–D70 approved 2026-12-07.
+13. Next: the remaining open items in SECURITY_REVIEW.md §4 before any real data (legal review, penetration test, manual accessibility review, pharmacist and Kinyarwanda review, rehearsing the runbook, ClamAV, edge rate limiting and the email and SMS providers in production).
 
 ## Open questions for the product owner
 

@@ -8,7 +8,7 @@ import { SectionCard } from "@/components/layout/section-card";
 import { getAdminContext } from "@/lib/admin/context";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { acknowledgeSecurityAlert } from "@/server/actions/safety";
+import { acknowledgeSecurityAlert, sendOperatorReportsNow } from "@/server/actions/safety";
 
 export const metadata = { title: "Security" };
 
@@ -121,7 +121,28 @@ export default async function SecurityPage() {
                 {t("chainBroken", { seq: result.first_broken_seq })}
               </p>
             )}
+            {result &&
+              (result.first_anchor_mismatch === null ? (
+                <p className="text-muted-foreground mt-3 text-sm">
+                  {t("anchorsOk", { count: result.anchors_checked })}
+                </p>
+              ) : (
+                <p
+                  role="alert"
+                  className="bg-destructive-soft text-destructive mt-3 rounded-lg px-3 py-2.5 text-sm"
+                >
+                  {t("anchorMismatch", { seq: result.first_anchor_mismatch })}
+                </p>
+              ))}
             <p className="text-muted-foreground mt-3 text-xs">{t("chainHint")}</p>
+            <ActionForm
+              action={sendOperatorReportsNow}
+              submitLabel={t("sendReportNow")}
+              submitVariant="outline"
+              className="mt-4"
+            >
+              <p className="text-muted-foreground text-xs">{t("sendReportHint")}</p>
+            </ActionForm>
           </SectionCard>
         )}
 

@@ -1,7 +1,14 @@
 import "server-only";
-import { SignJWT, createLocalJWKSet, decodeJwt, jwtVerify, type JSONWebKeySet } from "jose";
+import {
+  SignJWT,
+  createLocalJWKSet,
+  decodeJwt,
+  decodeProtectedHeader,
+  jwtVerify,
+  type JSONWebKeySet,
+} from "jose";
 import { publicEnv } from "@/lib/env";
-import { getAppSigningSecret } from "@/lib/env.server";
+import { getAppSigningSecret, getAppSigningSecrets } from "@/lib/env.server";
 import { hmacHex } from "@/lib/security/signing";
 import { fhirClientForAuth, recordFhirAssertion } from "@/lib/supabase/admin";
 import { FHIR_TYPES, type FhirType, grantScopes, scopeString } from "./scopes";
@@ -35,17 +42,25 @@ export class TokenError extends Error {
   }
 }
 
-let accessKey: Promise<Uint8Array> | null = null;
-let accessKeySecret = "";
-async function accessTokenKey(): Promise<Uint8Array> {
-  const secret = getAppSigningSecret();
-  if (!accessKey || accessKeySecret !== secret) {
-    accessKeySecret = secret;
-    accessKey = hmacHex(secret, "fhir-access-token:v1").then((hex) =>
-      Uint8Array.from(hex.match(/../g)!, (b) => parseInt(b, 16)),
-    );
+type AccessKey = { kid: string; key: Uint8Array };
+const accessKeys = new Map<string, Promise<AccessKey>>();
+
+/**
+ * D67: one HS256 key per APP_SIGNING_SECRET value, named by a key id (a hash
+ * of the derived key, never the secret), so tokens issued just before a
+ * rotation keep working until they expire.
+ */
+function accessKeyFor(secret: string): Promise<AccessKey> {
+  let k = accessKeys.get(secret);
+  if (!k) {
+    k = (async () => {
+      const hex = await hmacHex(secret, "fhir-access-token:v1");
+      const kid = (await hmacHex(hex, "fhir-access-token-kid:v1")).slice(0, 16);
+      return { kid, key: Uint8Array.from(hex.match(/../g)!, (b) => parseInt(b, 16)) };
+    })();
+    accessKeys.set(secret, k);
   }
-  return accessKey;
+  return k;
 }
 
 /** Checks the client assertion; returns the client id and its granted types. */
@@ -116,16 +131,22 @@ export async function exchangeClientAssertion(form: {
   );
   if (recorded !== "ok") throw new TokenError("invalid_client", 401);
 
-  const accessToken = await new SignJWT({ scope: scopeString(granted), types: granted })
-    .setProtectedHeader({ alg: "HS256", typ: "at+jwt" })
+  return { accessToken: await issueAccessToken(clientId, granted), scope: scopeString(granted) };
+}
+
+/** A 5-minute access token for a verified client, signed with the current secret. */
+export async function issueAccessToken(clientId: string, granted: FhirType[]): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const signing = await accessKeyFor(getAppSigningSecret());
+  return new SignJWT({ scope: scopeString(granted), types: granted })
+    .setProtectedHeader({ alg: "HS256", typ: "at+jwt", kid: signing.kid })
     .setIssuer(fhirBaseUrl())
     .setAudience(fhirBaseUrl())
     .setSubject(clientId)
     .setIssuedAt(now)
     .setExpirationTime(now + ACCESS_TOKEN_SECONDS)
     .setJti(crypto.randomUUID())
-    .sign(await accessTokenKey());
-  return { accessToken, scope: scopeString(granted) };
+    .sign(signing.key);
 }
 
 export type FhirCaller = { clientId: string; types: FhirType[] };
@@ -135,7 +156,11 @@ export async function verifyAccessToken(header: string | null): Promise<FhirCall
   const token = header?.match(/^Bearer ([A-Za-z0-9._-]{20,2048})$/)?.[1];
   if (!token) return null;
   try {
-    const { payload, protectedHeader } = await jwtVerify(token, await accessTokenKey(), {
+    const keys = await Promise.all(getAppSigningSecrets().map(accessKeyFor));
+    const kid = decodeProtectedHeader(token).kid;
+    const match = keys.find((k) => k.kid === kid);
+    if (!match) return null;
+    const { payload, protectedHeader } = await jwtVerify(token, match.key, {
       algorithms: ["HS256"],
       issuer: fhirBaseUrl(),
       audience: fhirBaseUrl(),

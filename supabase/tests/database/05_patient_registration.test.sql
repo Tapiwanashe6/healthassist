@@ -62,10 +62,10 @@ select results_eq('select count(*)::int from public.hospital_patient_registratio
 -- Demographics ownership
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', json_build_object('sub', :hadmin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
-select isnt_empty(format($$update public.patient_profiles set phone = '+250700000000' where id = %L returning 1$$, :jbosco),
+select lives_ok(format($$select public.update_unlinked_patient(%L, 'Jean Bosco Nkurunziza', '1962-11-20', 'male', '+250700000000')$$, :jbosco),
   'admins maintain demographics of records without an account');
-select is_empty(format($$update public.patient_profiles set phone = '+250700000000' where id = %L returning 1$$, :alice),
-  'admins cannot edit a patient who owns their account');
+select throws_ok(format($$select public.update_unlinked_patient(%L, 'Alice Uwimana', '1990-01-01', 'female')$$, :alice),
+  '42501', 'patient_owns_details', 'admins cannot edit a patient who owns their account');
 
 -- ---------------------------------------------------------------------------
 -- Link codes

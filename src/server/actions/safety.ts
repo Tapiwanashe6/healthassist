@@ -207,3 +207,13 @@ export async function acknowledgeSecurityAlert(
   revalidatePath("/admin/security");
   return { success: "security.acknowledged" };
 }
+
+/** D68: a platform admin anchors the audit log and sends the weekly report now. */
+export async function sendOperatorReportsNow(): Promise<ActionState> {
+  await requireWorkspace("admin");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("send_operator_reports_now");
+  if (error) return { error: errorKey(error) };
+  revalidatePath("/admin/security");
+  return { success: "security.reportQueued" };
+}
