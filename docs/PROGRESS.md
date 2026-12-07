@@ -356,7 +356,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 
 - [x] (a) Database tests for every Phase 8 rule and the posture
 - [x] (b) End-to-end: set-up held, patient opt-in and recovery, admin reset, idle sign-out, EICAR quarantine and alert, dual control, audit chain, accessibility on the new pages
-- [ ] CI on GitHub passes for `phase-8-hardening`
+- [x] CI on GitHub passes for `phase-8-hardening` (2026-12-07, [run 47781092643](https://github.com/Tapiwanashe6/healthassist/actions/runs/47781092643))
 
 ### Known limitations and things to review
 
