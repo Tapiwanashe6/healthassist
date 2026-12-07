@@ -389,7 +389,7 @@ Found and fixed while testing: the draft self-harm rule missed "ending my life" 
 
 - [x] (a) Database tests for every Phase 9 rule and the posture
 - [x] (b) End-to-end: verified text and email without health details; unsubscribe; totals; worker secret; accessibility on the new pages
-- [ ] CI on GitHub passes for `phase-9-notifications`
+- [x] CI on GitHub passes for `phase-9-notifications` (2026-12-07, [run 47786319832](https://github.com/Tapiwanashe6/healthassist/actions/runs/47786319832); the first attempt failed before any check ran, when Docker on the runner could not bind the database port, and the re-run passed)
 
 ### Known limitations and things to review
 
